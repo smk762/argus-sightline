@@ -13,7 +13,11 @@ const staticDemo = process.env.SIGHTLINE_STATIC === "1" || process.env.NEXT_PUBL
 
 const nextConfig: NextConfig = {
   pageExtensions: staticDemo ? ["tsx", "ts"] : ["live.tsx", "live.ts", "tsx", "ts"],
-  env: { NEXT_PUBLIC_SIGHTLINE_STATIC: staticDemo ? "1" : "" },
+  env: {
+    NEXT_PUBLIC_SIGHTLINE_STATIC: staticDemo ? "1" : "",
+    // Where the hosted demo is served, for its link preview tags (src/lib/preview.ts). The live build has none.
+    NEXT_PUBLIC_SIGHTLINE_SITE_URL: staticDemo ? process.env.SIGHTLINE_SITE_URL || "https://sightline.dragonhound.dev" : "",
+  },
   ...(staticDemo
     ? { output: "export" as const, trailingSlash: true, images: { unoptimized: true } }
     : {

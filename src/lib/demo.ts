@@ -14,6 +14,11 @@ export function tapeBase(): string {
   return (process.env.NEXT_PUBLIC_SIGHTLINE_TAPE_URL || "/data-tape").replace(/\/+$/, "");
 }
 
+/** Where the hosted demo is served (next.config.ts sets it for the static build; empty in the live build). */
+export function siteUrl(): string {
+  return process.env.NEXT_PUBLIC_SIGHTLINE_SITE_URL || "";
+}
+
 export const REPO_URL = "https://github.com/smk762/argus-sightline";
 export const SURVEY_REPO_URL = "https://github.com/smk762/argus-survey";
 
