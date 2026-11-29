@@ -50,6 +50,18 @@ describe("resolveRuntimeConfig", () => {
     warn.mockRestore();
   });
 
+  it("warns about a malformed browser URL by name, never echoing the value", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(resolveRuntimeConfig({ ARGUS_SURVEY_BROWSER_URL: "user:token@survey.internal:8107" }).surveyUrl).toBe(
+      "user:token@survey.internal:8107",
+    );
+    expect(warn).toHaveBeenCalledOnce();
+    const [message] = warn.mock.calls[0];
+    expect(message).toContain("ARGUS_SURVEY_BROWSER_URL");
+    expect(message).not.toMatch(/token|survey\.internal/);
+    warn.mockRestore();
+  });
+
   it("still reads a path under the old name, with a deprecation warning", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     expect(resolveRuntimeConfig({ ARGUS_SURVEY_URL: "/api/survey/" }).surveyUrl).toBe("/api/survey");
