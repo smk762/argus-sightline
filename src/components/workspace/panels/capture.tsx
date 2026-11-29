@@ -5,6 +5,7 @@ import { share } from "@/lib/bars";
 import { KIT_JOB_2, KIT_TRUTH } from "@/lib/demoKit";
 import { VERTICAL_PRESETS, WA_PRESETS } from "@/lib/datum";
 import { bytes, count, m2, num, pct } from "@/lib/format";
+import { reingestSeed } from "@/lib/reingest";
 import { Banner, cx, Field, KV, NumberInput, Pill, Section, Select, Stat, TextInput, Toggle } from "@/components/ui";
 import { useWorkspace } from "@/components/workspace/context";
 import { DemoTip, RunBar, useStepRun, type PanelProps } from "@/components/workspace/panels/StepPanel";
@@ -30,6 +31,7 @@ export function IngestPanel({ blocked }: PanelProps) {
   const ingest = useStepRun("ingest");
   const pipeline = useStepRun("run");
   const [lastRun, setLastRun] = useState<"run" | "ingest">("run");
+  const [unrecovered, setUnrecovered] = useState<string[]>([]);
 
   const body = {
     inputs: selected,
@@ -41,6 +43,24 @@ export function IngestPanel({ blocked }: PanelProps) {
   };
   const why = selected.length === 0 ? "Choose at least one point cloud." : exists && !force ? "Re-ingesting replaces this job's cloud: tick Replace." : undefined;
   const rec = ws.sidecar?.ingest;
+  const reingesting = !!rec && exists && force;
+
+  // Replacing the cloud starts from the job's recorded settings, not the form's defaults, so a re-ingest keeps
+  // its datum, operation, crop and grid unless the user changes them in the (now shown) sections below.
+  const toggleForce = (on: boolean) => {
+    setForce(on);
+    if (!on || !rec) return;
+    const { settings: s, unrecovered: missed } = reingestSeed(ws.sidecar, vectors);
+    setTarget(s.target ?? "");
+    setSource(s.source ?? "");
+    setAssume(s.assume ?? "");
+    setOperation(s.operation ?? "");
+    setCrop(s.crop ?? "");
+    if (s.res !== undefined) setRes(s.res);
+    if (s.interval !== undefined) setInterval(s.interval);
+    if (s.source || s.operation || s.crop) setAdvanced(true);
+    setUnrecovered(missed);
+  };
 
   return (
     <>
@@ -71,7 +91,19 @@ export function IngestPanel({ blocked }: PanelProps) {
               </ul>
             )}
           </Section>
+        </>
+      )}
 
+      {exists && ws.recorded === null && (
+        <Toggle checked={force} onChange={toggleForce} label={<span>Replace this job&apos;s cloud (re-ingest{rec ? "; select inputs again below" : ""})</span>} />
+      )}
+      {reingesting && <ReingestPicker points={points} selected={selected} setSelected={setSelected} />}
+      {reingesting && unrecovered.length > 0 && (
+        <Banner tone="warn">The last ingest also used these, which can&apos;t be read back: choose them again below. {unrecovered.join("; ")}.</Banner>
+      )}
+
+      {(!rec || reingesting) && (
+        <>
           <Section title="Datums">
             <Field label="Working CRS" hint="The job's CRS. A 2D target keeps the source heights explicitly; geographic and Web Mercator are refused.">
               <TextInput value={target} onChange={setTarget} placeholder="as in the file" list="crs-presets" mono />
@@ -126,11 +158,6 @@ export function IngestPanel({ blocked }: PanelProps) {
           </Section>
         </>
       )}
-
-      {exists && ws.recorded === null && (
-        <Toggle checked={force} onChange={setForce} label={<span>Replace this job&apos;s cloud (re-ingest{rec ? "; select inputs again below" : ""})</span>} />
-      )}
-      {exists && force && rec && <ReingestPicker points={points} selected={selected} setSelected={setSelected} />}
 
       {(!rec || force) && (
         <RunBar

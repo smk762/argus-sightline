@@ -126,3 +126,12 @@ describe("the demo/live choice (#38) is staticDemo(), a build-time constant, nev
     for (const i of replays) expect(lines.slice(Math.max(0, i - 2), i + 1).join("\n"), `surveyApi.ts:${i + 1}`).toMatch(/staticDemo\(\)/);
   });
 });
+
+describe("a forced re-ingest sends only what the panel shows", () => {
+  it("renders the datum and pipeline settings on a re-ingest, seeded from the job's record", () => {
+    const panel = code("src/components/workspace/panels/capture.tsx");
+    expect(panel).toMatch(/\{\(!rec \|\| reingesting\) && \(\s*<>\s*<Section title="Datums">/);
+    expect(panel).toMatch(/onChange=\{toggleForce\}/);
+    expect(panel).toMatch(/reingestSeed\(ws\.sidecar, vectors\)/);
+  });
+});
