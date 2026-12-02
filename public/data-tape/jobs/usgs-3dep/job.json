@@ -1,9 +1,9 @@
 {
  "schema_version": 1,
  "job_id": "usgs-3dep",
- "created_at": "2026-11-22T01:39:09.668334Z",
- "updated_at": "2026-11-22T01:39:26.343896Z",
- "package_version": "0.1.dev89+g452e5021d",
+ "created_at": "2026-12-02T13:40:54.676578Z",
+ "updated_at": "2026-12-02T13:41:12.325253Z",
+ "package_version": "0.1.dev113+g5e2c1b128",
  "tools": {
   "pdal": "2.10.2",
   "gdal": "3.13.3",
@@ -37,8 +37,8 @@
  "inputs": [
   {
    "path": "/data/in/usgs-3dep/site.laz",
-   "sha256": "55cdc8d6756962e54303a88181d98d62b62d4df0dadf4449c33445a3fc4f0561",
-   "size": 1789940,
+   "sha256": "32cd55a3faf81a5804fc85d45bee6552515e0b3520e8ea7e54cd617eaabbd8f7",
+   "size": 1780730,
    "role": "points",
    "summary": {
     "count": 450545,
@@ -217,10 +217,10 @@
  "qa": {
   "points": 450545,
   "bounds": {
-   "minx": 408505.6356,
+   "minx": 408505.6355,
    "miny": 3772086.679,
    "minz": -165.82,
-   "maxx": 408806.6906,
+   "maxx": 408806.6905,
    "maxy": 3772386.134,
    "maxz": 326.82
   },
@@ -229,11 +229,11 @@
   "source_type": "lidar",
   "density": {
    "res": 1,
-   "mean": 5.497,
+   "mean": 5.496,
    "p5": 1,
    "p50": 5,
    "p95": 11,
-   "covered_cells": 81659
+   "covered_cells": 81674
   },
   "classes": [
    {
@@ -303,9 +303,9 @@
   "gaps": {
    "threshold": 1.25,
    "threshold_rule": "25% of the median density (5.00 pts/m²)",
-   "cells": 4940,
-   "area_m2": 4940,
-   "percent_of_coverage": 6.05
+   "cells": 4949,
+   "area_m2": 4949,
+   "percent_of_coverage": 6.059
   },
   "tiles": 1
  },
@@ -325,10 +325,10 @@
    "multiplier": 3
   },
   "points": 450545,
-  "ground_points": 422800,
-  "ground_percent": 93.842,
+  "ground_points": 422727,
+  "ground_percent": 93.826,
   "noise_points": 76,
-  "ground_density": 5.176,
+  "ground_density": 5.175,
   "ground_spacing": 0.44,
   "reset_classes": true,
   "normalised_returns": false,
@@ -352,16 +352,16 @@
     "radius": 0.707107,
     "window_size": 0,
     "points_used": "ground points (class 2)",
-    "void_percent": 3.194,
+    "void_percent": 3.211,
     "void_percent_after_fill": null,
     "filled_max_distance": null,
     "stats": {
-     "valid_cells": 319867,
+     "valid_cells": 319831,
      "total_cells": 361800,
      "minimum": 53.860000610352,
      "maximum": 106.25331115723,
-     "mean": 72.081913570626,
-     "stddev": 12.749620574054
+     "mean": 72.083543658182,
+     "stddev": 12.751206993327
     }
    },
    "dsm": {
@@ -371,16 +371,16 @@
     "radius": 0.707107,
     "window_size": 0,
     "points_used": "first returns, noise excluded",
-    "void_percent": 0.782,
+    "void_percent": 0.789,
     "void_percent_after_fill": null,
     "filled_max_distance": null,
     "stats": {
      "valid_cells": 327899,
      "total_cells": 361800,
      "minimum": 53.860000610352,
-     "maximum": 107.27097320557,
-     "mean": 72.241700163091,
-     "stddev": 12.793314097015
+     "maximum": 107.27101135254,
+     "mean": 72.241791241133,
+     "stddev": 12.793389166224
     }
    },
    "chm": {
@@ -390,7 +390,7 @@
     "radius": null,
     "window_size": 0,
     "points_used": "HeightAboveGround (hag_nn) of all non-noise points",
-    "void_percent": 29.41,
+    "void_percent": 29.422,
     "void_percent_after_fill": null,
     "filled_max_distance": null,
     "stats": {
@@ -398,8 +398,8 @@
      "total_cells": 361800,
      "minimum": -5.8099999427795,
      "maximum": 13.300000190735,
-     "mean": 0.071544483611816,
-     "stddev": 0.42391806153556
+     "mean": 0.071646450841302,
+     "stddev": 0.42454437904634
     }
    }
   },
@@ -409,7 +409,7 @@
   "interval": 2,
   "index_every": 5,
   "source": "dtm",
-  "features": 544,
+  "features": 545,
   "min_elev": 54,
   "max_elev": 106
  },
@@ -420,24 +420,24 @@
    "sign_convention": "above = surface above base (stockpile volume); below = surface below base",
    "res": 0.5,
    "surface_void_percent": {
-    "dsm": 0.782
+    "dsm": 0.789
    },
    "method": "per-cell (upper − lower) × cell area, summed separately for positive and negative cells; boundary cells weighted by the fraction inside the polygon (gdal raster zonal-stats --pixels fractional)",
    "zones": [
     {
      "name": "twin piles",
      "area_m2": 604.63,
-     "above_m3": 725.788,
-     "below_m3": 56.517,
-     "net_m3": 669.271,
+     "above_m3": 725.819,
+     "below_m3": 56.518,
+     "net_m3": 669.301,
      "area_above_m2": 396.77,
      "area_below_m2": 207.86,
      "void_percent": 0,
-     "base": "least-squares plane through 199 boundary heights: z = 57.854 + 0.01604·(E − 408734.526) + -0.03008·(N − 3772286.010)",
+     "base": "least-squares plane through 199 boundary heights: z = 57.854 + 0.01604·(E − 408734.526) + -0.03009·(N − 3772286.010)",
      "ground_area_m2": 604.997,
-     "ground_above_m3": 726.228,
-     "ground_below_m3": 56.551,
-     "ground_net_m3": 669.677,
+     "ground_above_m3": 726.259,
+     "ground_below_m3": 56.552,
+     "ground_net_m3": 669.707,
      "base_fit_rms_m": 0.6911,
      "boundary_samples": 199
     }
@@ -474,8 +474,8 @@
     "/data/in/usgs-3dep/site.laz"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:09.670103Z",
-   "seconds": 0.037,
+   "started_at": "2026-12-02T13:40:54.681911Z",
+   "seconds": 0.089,
    "returncode": 0
   },
   {
@@ -489,8 +489,8 @@
     "EPSG:3857+5703"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:09.710898Z",
-   "seconds": 0.022,
+   "started_at": "2026-12-02T13:40:54.777723Z",
+   "seconds": 0.036,
    "returncode": 0
   },
   {
@@ -504,8 +504,8 @@
     "EPSG:6340+5703"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:09.734008Z",
-   "seconds": 0.022,
+   "started_at": "2026-12-02T13:40:54.814318Z",
+   "seconds": 0.023,
    "returncode": 0
   },
   {
@@ -520,8 +520,8 @@
     "-output_xy"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:09.756830Z",
-   "seconds": 0.097,
+   "started_at": "2026-12-02T13:40:54.838804Z",
+   "seconds": 0.152,
    "returncode": 0
   },
   {
@@ -542,8 +542,8 @@
     "-117.991736,34.085587,-117.988502,34.088265"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:09.854315Z",
-   "seconds": 0.279,
+   "started_at": "2026-12-02T13:40:54.991923Z",
+   "seconds": 0.29,
    "returncode": 0
   },
   {
@@ -554,7 +554,7 @@
     "pipeline",
     "--stdin",
     "--metadata",
-    "/tmp/argus-survey-zqemgdb0/metadata.json",
+    "/tmp/argus-survey-ro3q0vn_/metadata.json",
     "--stream"
    ],
    "pipeline": [
@@ -588,8 +588,8 @@
      "a_srs": "EPSG:6340+5703"
     }
    ],
-   "started_at": "2026-11-22T01:39:10.134952Z",
-   "seconds": 0.917,
+   "started_at": "2026-12-02T13:40:55.282957Z",
+   "seconds": 0.892,
    "returncode": 0
   },
   {
@@ -605,8 +605,8 @@
     "/data/jobs/usgs-3dep/.untwine-tmp"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:11.054136Z",
-   "seconds": 1.199,
+   "started_at": "2026-12-02T13:40:56.178360Z",
+   "seconds": 1.364,
    "returncode": 0
   },
   {
@@ -619,8 +619,8 @@
     "/data/jobs/usgs-3dep/points.copc.laz"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:12.254005Z",
-   "seconds": 0.131,
+   "started_at": "2026-12-02T13:40:57.543923Z",
+   "seconds": 0.166,
    "returncode": 0
   },
   {
@@ -634,8 +634,8 @@
     "EPSG:6340+5703"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:12.385708Z",
-   "seconds": 0.033,
+   "started_at": "2026-12-02T13:40:57.710993Z",
+   "seconds": 0.028,
    "returncode": 0
   },
   {
@@ -649,8 +649,8 @@
     "{\"type\": \"ProjectedCRS\", \"name\": \"NAD83(2011) / UTM zone 11N\", \"base_crs\": {\"type\": \"GeographicCRS\", \"name\": \"NAD83(2011)\", \"datum\": {\"type\": \"GeodeticReferenceFrame\", \"name\": \"NAD83 (National Spatial Reference System 2011)\", \"anchor_epoch\": 2010, \"ellipsoid\": {\"name\": \"GRS 1980\", \"semi_major_axis\": 6378137, \"inverse_flattening\": 298.257222101}}, \"coordinate_system\": {\"subtype\": \"ellipsoidal\", \"axis\": [{\"name\": \"Geodetic latitude\", \"abbreviation\": \"Lat\", \"direction\": \"north\", \"unit\": \"degree\"}, {\"name\": \"Geodetic longitude\", \"abbreviation\": \"Lon\", \"direction\": \"east\", \"unit\": \"degree\"}]}, \"id\": {\"authority\": \"EPSG\", \"code\": 6318}, \"remarks\": \"Note: this CRS includes longitudes which are POSITIVE EAST. Replaces NAD83(CORS96) and NAD83(NSRS2007) (CRS codes 6783 and 4759).\"}, \"conversion\": {\"name\": \"UTM zone 11N\", \"method\": {\"name\": \"Transverse Mercator\", \"id\": {\"authority\": \"EPSG\", \"code\": 9807}}, \"parameters\": [{\"name\": \"Latitude of natural origin\", \"value\": 0, \"unit\": \"degree\", \"id\": {\"authority\": \"EPSG\", \"code\": 8801}}, {\"name\": \"Longitude of natural origin\", \"value\": -117, \"unit\": \"degree\", \"id\": {\"authority\": \"EPSG\", \"code\": 8802}}, {\"name\": \"Scale factor at natural origin\", \"value\": 0.9996, \"unit\": \"unity\", \"id\": {\"authority\": \"EPSG\", \"code\": 8805}}, {\"name\": \"False easting\", \"value\": 500000, \"unit\": \"metre\", \"id\": {\"authority\": \"EPSG\", \"code\": 8806}}, {\"name\": \"False northing\", \"value\": 0, \"unit\": \"metre\", \"id\": {\"authority\": \"EPSG\", \"code\": 8807}}]}, \"coordinate_system\": {\"subtype\": \"Cartesian\", \"axis\": [{\"name\": \"Easting\", \"abbreviation\": \"E\", \"direction\": \"east\", \"unit\": \"metre\"}, {\"name\": \"Northing\", \"abbreviation\": \"N\", \"direction\": \"north\", \"unit\": \"metre\"}]}, \"id\": {\"authority\": \"EPSG\", \"code\": 6340}}"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:12.419300Z",
-   "seconds": 0.065,
+   "started_at": "2026-12-02T13:40:57.739970Z",
+   "seconds": 0.069,
    "returncode": 0
   },
   {
@@ -669,7 +669,7 @@
     "+no_defs"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:12.485191Z",
+   "started_at": "2026-12-02T13:40:57.809808Z",
    "seconds": 0.008,
    "returncode": 0
   },
@@ -687,8 +687,8 @@
     "+no_defs"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:12.494389Z",
-   "seconds": 0.007,
+   "started_at": "2026-12-02T13:40:57.818892Z",
+   "seconds": 0.008,
    "returncode": 0
   },
   {
@@ -704,8 +704,8 @@
     "EPSG:6318"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:12.502452Z",
-   "seconds": 0.016,
+   "started_at": "2026-12-02T13:40:57.827859Z",
+   "seconds": 0.018,
    "returncode": 0
   },
   {
@@ -719,8 +719,8 @@
     "GEOGCRS[\"NAD83(2011)\",DATUM[\"NAD83 (National Spatial Reference System 2011)\",ELLIPSOID[\"GRS 1980\",6378137,298.257222101,LENGTHUNIT[\"metre\",1]],ANCHOREPOCH[2010]],PRIMEM[\"Greenwich\",0,ANGLEUNIT[\"degree\",0.0174532925199433]],CS[ellipsoidal,3],AXIS[\"geodetic latitude (Lat)\",north,ORDER[1],ANGLEUNIT[\"degree\",0.0174532925199433]],AXIS[\"geodetic longitude (Lon)\",east,ORDER[2],ANGLEUNIT[\"degree\",0.0174532925199433]],AXIS[\"ellipsoidal height (h)\",up,ORDER[3],LENGTHUNIT[\"metre\",1]],USAGE[SCOPE[\"Geodesy.\"],AREA[\"Puerto Rico - onshore and offshore. United States (USA) - Alaska and conterminous (contiguous) lower 48 states (CONUS) - onshore and offshore.\"],BBOX[14.92,167.65,74.71,-63.88]],ID[\"EPSG\",6319],REMARK[\"Note: this CRS includes longitudes which are POSITIVE EAST. Replaces NAD83(CORS96) and NAD83(NSRS2007) (CRS codes 6782 and 4893).\"]]"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:12.519212Z",
-   "seconds": 0.015,
+   "started_at": "2026-12-02T13:40:57.847059Z",
+   "seconds": 0.016,
    "returncode": 0
   },
   {
@@ -741,8 +741,8 @@
     "-117.991766,34.085561,-117.988472,34.088288"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:12.535438Z",
-   "seconds": 0.03,
+   "started_at": "2026-12-02T13:40:57.863435Z",
+   "seconds": 0.031,
    "returncode": 0
   },
   {
@@ -774,8 +774,8 @@
     "+order=2,1"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:12.566415Z",
-   "seconds": 0.008,
+   "started_at": "2026-12-02T13:40:57.894758Z",
+   "seconds": 0.012,
    "returncode": 0
   },
   {
@@ -786,7 +786,7 @@
     "pipeline",
     "--stdin",
     "--metadata",
-    "/tmp/argus-survey-lo4eaomk/metadata.json",
+    "/tmp/argus-survey-aczid9pw/metadata.json",
     "--stream"
    ],
    "pipeline": [
@@ -819,8 +819,8 @@
      "height": 301
     }
    ],
-   "started_at": "2026-11-22T01:39:12.578537Z",
-   "seconds": 0.345,
+   "started_at": "2026-12-02T13:40:57.910731Z",
+   "seconds": 0.371,
    "returncode": 0
   },
   {
@@ -831,7 +831,7 @@
     "-f",
     "GeoJSON",
     "/data/jobs/usgs-3dep/boundary.geojson",
-    "/tmp/argus-survey-wkt-vvq0onta/geoms.csv",
+    "/tmp/argus-survey-wkt-v7w64brj/geoms.csv",
     "-oo",
     "GEOM_POSSIBLE_NAMES=WKT",
     "-oo",
@@ -840,8 +840,8 @@
     "EPSG:6340"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:12.925319Z",
-   "seconds": 0.038,
+   "started_at": "2026-12-02T13:40:58.284062Z",
+   "seconds": 0.04,
    "returncode": 0
   },
   {
@@ -870,8 +870,8 @@
     "/data/jobs/usgs-3dep/coverage.tif"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:12.964420Z",
-   "seconds": 0.037,
+   "started_at": "2026-12-02T13:40:58.325544Z",
+   "seconds": 0.04,
    "returncode": 0
   },
   {
@@ -886,7 +886,7 @@
     "/data/jobs/usgs-3dep/coverage.tif"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:13.002459Z",
+   "started_at": "2026-12-02T13:40:58.366987Z",
    "seconds": 0.063,
    "returncode": 0
   },
@@ -916,8 +916,8 @@
     "TILED=YES"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:13.066758Z",
-   "seconds": 0.103,
+   "started_at": "2026-12-02T13:40:58.431086Z",
+   "seconds": 0.106,
    "returncode": 0
   },
   {
@@ -929,8 +929,8 @@
     "/data/jobs/usgs-3dep/density.tif"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:13.170766Z",
-   "seconds": 0.1,
+   "started_at": "2026-12-02T13:40:58.538932Z",
+   "seconds": 0.104,
    "returncode": 0
   },
   {
@@ -948,11 +948,11 @@
     "-co",
     "INTERLEAVE=BSQ",
     "/data/jobs/usgs-3dep/density.tif",
-    "/tmp/argus-survey-raw-m1vo3ayp/band.bin"
+    "/tmp/argus-survey-raw-x1n8l0t3/band.bin"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:13.272038Z",
-   "seconds": 0.055,
+   "started_at": "2026-12-02T13:40:58.644963Z",
+   "seconds": 0.059,
    "returncode": 0
   },
   {
@@ -979,8 +979,8 @@
     "TILED=YES"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:13.373357Z",
-   "seconds": 0.077,
+   "started_at": "2026-12-02T13:40:58.729042Z",
+   "seconds": 0.076,
    "returncode": 0
   },
   {
@@ -1001,8 +1001,8 @@
     "--overwrite"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:13.451193Z",
-   "seconds": 0.092,
+   "started_at": "2026-12-02T13:40:58.806466Z",
+   "seconds": 0.088,
    "returncode": 0
   },
   {
@@ -1013,13 +1013,13 @@
     "pipeline",
     "--stdin",
     "--metadata",
-    "/tmp/argus-survey-d3ge_wrs/metadata.json"
+    "/tmp/argus-survey-i18apti8/metadata.json"
    ],
    "pipeline": [
     {
      "type": "readers.copc",
      "filename": "/data/jobs/usgs-3dep/points.copc.laz",
-     "bounds": "([408500.62559999997, 408811.7006], [3772081.669, 3772391.144])"
+     "bounds": "([408500.62549999997, 408811.70050000004], [3772081.669, 3772391.144])"
     },
     {
      "type": "filters.outlier",
@@ -1029,7 +1029,7 @@
     },
     {
      "type": "filters.expression",
-     "expression": "X >= 408505.62559999997 && X < 408806.7006 && Y >= 3772086.669 && Y < 3772386.144"
+     "expression": "X >= 408505.62549999997 && X < 408806.70050000004 && Y >= 3772086.669 && Y < 3772386.144"
     },
     {
      "type": "filters.stats",
@@ -1037,8 +1037,8 @@
      "count": "Classification"
     }
    ],
-   "started_at": "2026-11-22T01:39:13.545081Z",
-   "seconds": 2.48,
+   "started_at": "2026-12-02T13:40:58.896945Z",
+   "seconds": 2.378,
    "returncode": 0
   },
   {
@@ -1049,13 +1049,13 @@
     "pipeline",
     "--stdin",
     "--metadata",
-    "/tmp/argus-survey-25ek46jm/metadata.json"
+    "/tmp/argus-survey-v6symy2r/metadata.json"
    ],
    "pipeline": [
     {
      "type": "readers.copc",
      "filename": "/data/jobs/usgs-3dep/points.copc.laz",
-     "bounds": "([408478.62559999997, 408833.7006], [3772059.669, 3772413.144])"
+     "bounds": "([408478.62549999997, 408833.70050000004], [3772059.669, 3772413.144])"
     },
     {
      "type": "filters.assign",
@@ -1081,7 +1081,7 @@
     },
     {
      "type": "filters.expression",
-     "expression": "X >= 408505.62559999997 && X < 408806.7006 && Y >= 3772086.669 && Y < 3772386.144"
+     "expression": "X >= 408505.62549999997 && X < 408806.70050000004 && Y >= 3772086.669 && Y < 3772386.144"
     },
     {
      "type": "writers.las",
@@ -1091,8 +1091,8 @@
      "extra_dims": "all"
     }
    ],
-   "started_at": "2026-11-22T01:39:16.033545Z",
-   "seconds": 2.975,
+   "started_at": "2026-12-02T13:41:01.287528Z",
+   "seconds": 3.102,
    "returncode": 0
   },
   {
@@ -1105,8 +1105,8 @@
     "/data/jobs/usgs-3dep/.ground-parts/tile-000-000.laz"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:19.010800Z",
-   "seconds": 0.124,
+   "started_at": "2026-12-02T13:41:04.390976Z",
+   "seconds": 0.136,
    "returncode": 0
   },
   {
@@ -1117,13 +1117,13 @@
     "-i",
     "/data/jobs/usgs-3dep/.ground-parts",
     "-o",
-    "/data/jobs/usgs-3dep/.partial-ground.copc.laz",
+    "/data/jobs/usgs-3dep/.partial-.pending-ground.copc.laz",
     "--temp_dir",
     "/data/jobs/usgs-3dep/.ground-untwine"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:19.136108Z",
-   "seconds": 1.305,
+   "started_at": "2026-12-02T13:41:04.528272Z",
+   "seconds": 1.343,
    "returncode": 0
   },
   {
@@ -1134,13 +1134,13 @@
     "pipeline",
     "--stdin",
     "--metadata",
-    "/tmp/argus-survey-o3e3hpem/metadata.json",
+    "/tmp/argus-survey-edsrrda9/metadata.json",
     "--stream"
    ],
    "pipeline": [
     {
      "type": "readers.copc",
-     "filename": "/data/jobs/usgs-3dep/ground.copc.laz"
+     "filename": "/data/jobs/usgs-3dep/.pending-ground.copc.laz"
     },
     {
      "type": "filters.stats",
@@ -1148,8 +1148,8 @@
      "count": "Classification"
     }
    ],
-   "started_at": "2026-11-22T01:39:20.443094Z",
-   "seconds": 0.249,
+   "started_at": "2026-12-02T13:41:05.872814Z",
+   "seconds": 0.268,
    "returncode": 0
   },
   {
@@ -1178,8 +1178,8 @@
     "/data/jobs/usgs-3dep/coverage_0p5.tif"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:20.697032Z",
-   "seconds": 0.038,
+   "started_at": "2026-12-02T13:41:06.145493Z",
+   "seconds": 0.047,
    "returncode": 0
   },
   {
@@ -1194,8 +1194,8 @@
     "/data/jobs/usgs-3dep/coverage_0p5.tif"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:20.736438Z",
-   "seconds": 0.061,
+   "started_at": "2026-12-02T13:41:06.193778Z",
+   "seconds": 0.07,
    "returncode": 0
   },
   {
@@ -1206,7 +1206,7 @@
     "pipeline",
     "--stdin",
     "--metadata",
-    "/tmp/argus-survey-uik77ytt/metadata.json",
+    "/tmp/argus-survey-7gl9zumc/metadata.json",
     "--stream"
    ],
    "pipeline": [
@@ -1235,8 +1235,8 @@
      "window_size": 0
     }
    ],
-   "started_at": "2026-11-22T01:39:20.799578Z",
-   "seconds": 0.46,
+   "started_at": "2026-12-02T13:41:06.264688Z",
+   "seconds": 0.549,
    "returncode": 0
   },
   {
@@ -1247,7 +1247,7 @@
     "pipeline",
     "--stdin",
     "--metadata",
-    "/tmp/argus-survey-uqa9c66y/metadata.json",
+    "/tmp/argus-survey-v5x49_ga/metadata.json",
     "--stream"
    ],
    "pipeline": [
@@ -1280,8 +1280,8 @@
      "window_size": 0
     }
    ],
-   "started_at": "2026-11-22T01:39:21.261111Z",
-   "seconds": 0.478,
+   "started_at": "2026-12-02T13:41:06.815306Z",
+   "seconds": 0.553,
    "returncode": 0
   },
   {
@@ -1292,20 +1292,20 @@
     "pipeline",
     "--stdin",
     "--metadata",
-    "/tmp/argus-survey-0xuvds6c/metadata.json"
+    "/tmp/argus-survey-x2nvmdbs/metadata.json"
    ],
    "pipeline": [
     {
      "type": "readers.copc",
      "filename": "/data/jobs/usgs-3dep/ground.copc.laz",
-     "bounds": "([408485.62559999997, 408826.7006], [3772066.669, 3772406.144])"
+     "bounds": "([408485.62549999997, 408826.70050000004], [3772066.669, 3772406.144])"
     },
     {
      "type": "filters.hag_nn"
     },
     {
      "type": "filters.expression",
-     "expression": "X >= 408505.62559999997 && X < 408806.7006 && Y >= 3772086.669 && Y < 3772386.144"
+     "expression": "X >= 408505.62549999997 && X < 408806.70050000004 && Y >= 3772086.669 && Y < 3772386.144"
     },
     {
      "type": "writers.las",
@@ -1315,8 +1315,8 @@
      "extra_dims": "all"
     }
    ],
-   "started_at": "2026-11-22T01:39:21.740702Z",
-   "seconds": 0.762,
+   "started_at": "2026-12-02T13:41:07.370379Z",
+   "seconds": 0.763,
    "returncode": 0
   },
   {
@@ -1329,8 +1329,8 @@
     "/data/jobs/usgs-3dep/.chm-parts/tile-000-000.laz"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:22.505054Z",
-   "seconds": 0.122,
+   "started_at": "2026-12-02T13:41:08.135216Z",
+   "seconds": 0.123,
    "returncode": 0
   },
   {
@@ -1341,7 +1341,7 @@
     "pipeline",
     "--stdin",
     "--metadata",
-    "/tmp/argus-survey-cyoe6mom/metadata.json",
+    "/tmp/argus-survey-6wytglkc/metadata.json",
     "--stream"
    ],
    "pipeline": [
@@ -1369,8 +1369,8 @@
      "binmode": true
     }
    ],
-   "started_at": "2026-11-22T01:39:22.629062Z",
-   "seconds": 0.37,
+   "started_at": "2026-12-02T13:41:08.260095Z",
+   "seconds": 0.365,
    "returncode": 0
   },
   {
@@ -1385,8 +1385,8 @@
     "/data/jobs/usgs-3dep/chm.tif"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:23.000946Z",
-   "seconds": 0.067,
+   "started_at": "2026-12-02T13:41:08.626814Z",
+   "seconds": 0.083,
    "returncode": 0
   },
   {
@@ -1415,8 +1415,8 @@
     "TILED=YES"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:23.069955Z",
-   "seconds": 0.12,
+   "started_at": "2026-12-02T13:41:08.711234Z",
+   "seconds": 0.118,
    "returncode": 0
   },
   {
@@ -1429,8 +1429,8 @@
     "/data/jobs/usgs-3dep/dtm_voids.tif"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:23.191970Z",
-   "seconds": 0.101,
+   "started_at": "2026-12-02T13:41:08.829981Z",
+   "seconds": 0.113,
    "returncode": 0
   },
   {
@@ -1443,8 +1443,8 @@
     "/data/jobs/usgs-3dep/dtm.tif"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:23.294637Z",
-   "seconds": 0.109,
+   "started_at": "2026-12-02T13:41:08.945156Z",
+   "seconds": 0.114,
    "returncode": 0
   },
   {
@@ -1473,8 +1473,8 @@
     "TILED=YES"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:23.410889Z",
-   "seconds": 0.108,
+   "started_at": "2026-12-02T13:41:09.064454Z",
+   "seconds": 0.113,
    "returncode": 0
   },
   {
@@ -1487,8 +1487,8 @@
     "/data/jobs/usgs-3dep/dsm_voids.tif"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:23.519948Z",
-   "seconds": 0.106,
+   "started_at": "2026-12-02T13:41:09.179148Z",
+   "seconds": 0.107,
    "returncode": 0
   },
   {
@@ -1501,8 +1501,8 @@
     "/data/jobs/usgs-3dep/dsm.tif"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:23.627630Z",
-   "seconds": 0.111,
+   "started_at": "2026-12-02T13:41:09.287984Z",
+   "seconds": 0.125,
    "returncode": 0
   },
   {
@@ -1531,8 +1531,8 @@
     "TILED=YES"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:23.745672Z",
-   "seconds": 0.122,
+   "started_at": "2026-12-02T13:41:09.417421Z",
+   "seconds": 0.146,
    "returncode": 0
   },
   {
@@ -1545,8 +1545,8 @@
     "/data/jobs/usgs-3dep/chm_voids.tif"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:23.868990Z",
-   "seconds": 0.1,
+   "started_at": "2026-12-02T13:41:09.565251Z",
+   "seconds": 0.107,
    "returncode": 0
   },
   {
@@ -1559,8 +1559,8 @@
     "/data/jobs/usgs-3dep/chm.tif"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:23.969937Z",
-   "seconds": 0.109,
+   "started_at": "2026-12-02T13:41:09.674315Z",
+   "seconds": 0.117,
    "returncode": 0
   },
   {
@@ -1577,8 +1577,8 @@
     "/data/jobs/usgs-3dep/hillshade.tif"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:24.082851Z",
-   "seconds": 0.072,
+   "started_at": "2026-12-02T13:41:09.796033Z",
+   "seconds": 0.082,
    "returncode": 0
   },
   {
@@ -1599,8 +1599,8 @@
     "/data/jobs/usgs-3dep/.contours_raw.gpkg"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:24.159202Z",
-   "seconds": 0.088,
+   "started_at": "2026-12-02T13:41:09.881079Z",
+   "seconds": 0.104,
    "returncode": 0
   },
   {
@@ -1620,8 +1620,8 @@
     "contours"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:24.248156Z",
-   "seconds": 0.064,
+   "started_at": "2026-12-02T13:41:09.986695Z",
+   "seconds": 0.065,
    "returncode": 0
   },
   {
@@ -1636,8 +1636,8 @@
     "contours"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:24.314437Z",
-   "seconds": 0.118,
+   "started_at": "2026-12-02T13:41:10.053412Z",
+   "seconds": 0.124,
    "returncode": 0
   },
   {
@@ -1653,8 +1653,8 @@
     "SELECT COUNT(*) AS n, MIN(ELEV) AS lo, MAX(ELEV) AS hi FROM contours"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:24.433182Z",
-   "seconds": 0.036,
+   "started_at": "2026-12-02T13:41:10.178773Z",
+   "seconds": 0.042,
    "returncode": 0
   },
   {
@@ -1666,12 +1666,12 @@
     "-q",
     "-alpha",
     "/data/jobs/usgs-3dep/density.tif",
-    "/tmp/argus-survey-thumb-vnqnjl59/ramp.txt",
-    "/tmp/argus-survey-thumb-vnqnjl59/c.tif"
+    "/tmp/argus-survey-thumb-f7ty3514/ramp.txt",
+    "/tmp/argus-survey-thumb-f7ty3514/c.tif"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:24.479203Z",
-   "seconds": 0.055,
+   "started_at": "2026-12-02T13:41:10.226791Z",
+   "seconds": 0.064,
    "returncode": 0
   },
   {
@@ -1685,12 +1685,12 @@
     "-outsize",
     "760",
     "0",
-    "/tmp/argus-survey-thumb-vnqnjl59/c.tif",
-    "/tmp/argus-survey-thumb-vnqnjl59/t.png"
+    "/tmp/argus-survey-thumb-f7ty3514/c.tif",
+    "/tmp/argus-survey-thumb-f7ty3514/t.png"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:24.535322Z",
-   "seconds": 0.09,
+   "started_at": "2026-12-02T13:41:10.292887Z",
+   "seconds": 0.102,
    "returncode": 0
   },
   {
@@ -1705,10 +1705,10 @@
     "760",
     "0",
     "/data/jobs/usgs-3dep/hillshade.tif",
-    "/tmp/argus-survey-thumb-57m4adxd/t.png"
+    "/tmp/argus-survey-thumb-hvr3uamu/t.png"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:24.628204Z",
+   "started_at": "2026-12-02T13:41:10.398420Z",
    "seconds": 0.101,
    "returncode": 0
   },
@@ -1723,7 +1723,7 @@
     "/data/in/usgs-3dep/pile.geojson"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:24.745436Z",
+   "started_at": "2026-12-02T13:41:10.523023Z",
    "seconds": 0.036,
    "returncode": 0
   },
@@ -1742,8 +1742,8 @@
     "GEOMETRY=AS_WKT"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:24.782435Z",
-   "seconds": 0.047,
+   "started_at": "2026-12-02T13:41:10.561196Z",
+   "seconds": 0.05,
    "returncode": 0
   },
   {
@@ -1765,8 +1765,8 @@
     "/data/jobs/usgs-3dep/.volume-work/upper_0.tif"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:24.831458Z",
-   "seconds": 0.061,
+   "started_at": "2026-12-02T13:41:10.613393Z",
+   "seconds": 0.064,
    "returncode": 0
   },
   {
@@ -1778,8 +1778,8 @@
     "/data/jobs/usgs-3dep/.volume-work/upper_0.tif"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:24.893995Z",
-   "seconds": 0.1,
+   "started_at": "2026-12-02T13:41:10.679745Z",
+   "seconds": 0.11,
    "returncode": 0
   },
   {
@@ -1792,7 +1792,7 @@
     "-i",
     "/data/jobs/usgs-3dep/.volume-work/upper_0.tif",
     "--position-dataset",
-    "/tmp/argus-survey-sample-oeh0iza3/points.geojson",
+    "/tmp/argus-survey-sample-yov9dwp0/points.geojson",
     "--position-crs",
     "EPSG:6340+5703",
     "-r",
@@ -1800,11 +1800,11 @@
     "-f",
     "GeoJSON",
     "-o",
-    "/tmp/argus-survey-sample-oeh0iza3/sampled.geojson"
+    "/tmp/argus-survey-sample-yov9dwp0/sampled.geojson"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:24.996111Z",
-   "seconds": 0.148,
+   "started_at": "2026-12-02T13:41:10.793449Z",
+   "seconds": 0.195,
    "returncode": 0
   },
   {
@@ -1821,12 +1821,12 @@
     "-9999.0",
     "-co",
     "COMPRESS=DEFLATE",
-    "/tmp/argus-survey-write-2azldhtq/r.bin",
+    "/tmp/argus-survey-write-xo7e_fp6/r.bin",
     "/data/jobs/usgs-3dep/.volume-work/lower_0.tif"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:25.147338Z",
-   "seconds": 0.069,
+   "started_at": "2026-12-02T13:41:10.993151Z",
+   "seconds": 0.088,
    "returncode": 0
   },
   {
@@ -1841,8 +1841,8 @@
     "/data/jobs/usgs-3dep/.volume-work/lower_0.tif"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:25.217512Z",
-   "seconds": 0.084,
+   "started_at": "2026-12-02T13:41:11.083615Z",
+   "seconds": 0.104,
    "returncode": 0
   },
   {
@@ -1853,7 +1853,7 @@
     "-f",
     "GPKG",
     "/data/jobs/usgs-3dep/.volume-work/zone_0.gpkg",
-    "/tmp/argus-survey-zones-n3yasc27/zones.csv",
+    "/tmp/argus-survey-zones-148d1xy_/zones.csv",
     "-oo",
     "GEOM_POSSIBLE_NAMES=WKT",
     "-oo",
@@ -1864,7 +1864,7 @@
     "zones"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:25.302836Z",
+   "started_at": "2026-12-02T13:41:11.189350Z",
    "seconds": 0.057,
    "returncode": 0
   },
@@ -1900,7 +1900,7 @@
     "isnodata(U) ? 1 : 1"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:25.361121Z",
+   "started_at": "2026-12-02T13:41:11.248415Z",
    "seconds": 0.092,
    "returncode": 0
   },
@@ -1927,8 +1927,8 @@
     "/vsistdout/"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:25.453764Z",
-   "seconds": 0.056,
+   "started_at": "2026-12-02T13:41:11.342256Z",
+   "seconds": 0.064,
    "returncode": 0
   },
   {
@@ -1942,8 +1942,8 @@
     "/data/jobs/usgs-3dep/.drawn-line-3bf2450b90b19215.geojson"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:25.517413Z",
-   "seconds": 0.033,
+   "started_at": "2026-12-02T13:41:11.418186Z",
+   "seconds": 0.036,
    "returncode": 0
   },
   {
@@ -1963,8 +1963,8 @@
     "GEOMETRY=AS_WKT"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:25.552603Z",
-   "seconds": 0.052,
+   "started_at": "2026-12-02T13:41:11.454845Z",
+   "seconds": 0.051,
    "returncode": 0
   },
   {
@@ -1976,8 +1976,8 @@
     "/data/jobs/usgs-3dep/dtm.tif"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:25.606175Z",
-   "seconds": 0.101,
+   "started_at": "2026-12-02T13:41:11.508536Z",
+   "seconds": 0.102,
    "returncode": 0
   },
   {
@@ -1990,7 +1990,7 @@
     "-i",
     "/data/jobs/usgs-3dep/dtm.tif",
     "--position-dataset",
-    "/tmp/argus-survey-sample-jtb_o5u3/points.geojson",
+    "/tmp/argus-survey-sample-lvuaf2_j/points.geojson",
     "--position-crs",
     "EPSG:6340",
     "-r",
@@ -1998,11 +1998,11 @@
     "-f",
     "GeoJSON",
     "-o",
-    "/tmp/argus-survey-sample-jtb_o5u3/sampled.geojson"
+    "/tmp/argus-survey-sample-lvuaf2_j/sampled.geojson"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:25.708632Z",
-   "seconds": 0.117,
+   "started_at": "2026-12-02T13:41:11.614504Z",
+   "seconds": 0.151,
    "returncode": 0
   },
   {
@@ -2014,8 +2014,8 @@
     "/data/jobs/usgs-3dep/dsm.tif"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:25.828998Z",
-   "seconds": 0.103,
+   "started_at": "2026-12-02T13:41:11.769500Z",
+   "seconds": 0.131,
    "returncode": 0
   },
   {
@@ -2028,7 +2028,7 @@
     "-i",
     "/data/jobs/usgs-3dep/dsm.tif",
     "--position-dataset",
-    "/tmp/argus-survey-sample-e404mg1j/points.geojson",
+    "/tmp/argus-survey-sample-lt2pi4_f/points.geojson",
     "--position-crs",
     "EPSG:6340",
     "-r",
@@ -2036,11 +2036,11 @@
     "-f",
     "GeoJSON",
     "-o",
-    "/tmp/argus-survey-sample-e404mg1j/sampled.geojson"
+    "/tmp/argus-survey-sample-lt2pi4_f/sampled.geojson"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:25.935369Z",
-   "seconds": 0.117,
+   "started_at": "2026-12-02T13:41:11.903179Z",
+   "seconds": 0.131,
    "returncode": 0
   },
   {
@@ -2052,12 +2052,12 @@
     "-q",
     "-alpha",
     "/data/jobs/usgs-3dep/density.tif",
-    "/tmp/argus-survey-thumb-53atenrd/ramp.txt",
-    "/tmp/argus-survey-thumb-53atenrd/c.tif"
+    "/tmp/argus-survey-thumb-iqz3epu8/ramp.txt",
+    "/tmp/argus-survey-thumb-iqz3epu8/c.tif"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:26.069342Z",
-   "seconds": 0.055,
+   "started_at": "2026-12-02T13:41:12.053143Z",
+   "seconds": 0.057,
    "returncode": 0
   },
   {
@@ -2071,12 +2071,12 @@
     "-outsize",
     "760",
     "0",
-    "/tmp/argus-survey-thumb-53atenrd/c.tif",
-    "/tmp/argus-survey-thumb-53atenrd/t.png"
+    "/tmp/argus-survey-thumb-iqz3epu8/c.tif",
+    "/tmp/argus-survey-thumb-iqz3epu8/t.png"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:26.126083Z",
-   "seconds": 0.097,
+   "started_at": "2026-12-02T13:41:12.111929Z",
+   "seconds": 0.096,
    "returncode": 0
   },
   {
@@ -2091,29 +2091,29 @@
     "760",
     "0",
     "/data/jobs/usgs-3dep/hillshade.tif",
-    "/tmp/argus-survey-thumb-vpgco_vn/t.png"
+    "/tmp/argus-survey-thumb-nu87y6sk/t.png"
    ],
    "pipeline": null,
-   "started_at": "2026-11-22T01:39:26.227296Z",
-   "seconds": 0.105,
+   "started_at": "2026-12-02T13:41:12.212589Z",
+   "seconds": 0.102,
    "returncode": 0
   }
  ],
  "products": {
   "copc": {
    "path": "points.copc.laz",
-   "sha256": "bbf807d12a561984a05dab8aff81a4011089465e122b1bea9fba7aedb2e24ad7",
-   "size": 1664358,
+   "sha256": "09bf6508632a9a29c58afc453d414b0ca463b585fe343d6ba57a796168294b21",
+   "size": 1664462,
    "kind": "copc",
    "step": "ingest",
    "description": "Point cloud (COPC) in the job CRS",
    "meta": {
     "count": 450545,
     "bounds": {
-     "minx": 408505.6356,
+     "minx": 408505.6355,
      "miny": 3772086.679,
      "minz": -165.82,
-     "maxx": 408806.6906,
+     "maxx": 408806.6905,
      "maxy": 3772386.134,
      "maxz": 326.82
     },
@@ -2123,8 +2123,8 @@
   },
   "qa": {
    "path": "qa.json",
-   "sha256": "3e5ce6ef5217dc3e2735171b447983919aa0d2b1a8238b82c622565cd0b27484",
-   "size": 1664,
+   "sha256": "3386a699938e599983e5e2585ef72e18267c618d58a3d8eacbed624deedbd160",
+   "size": 1665,
    "kind": "qa",
    "step": "qa",
    "description": "QA figures (JSON)",
@@ -2132,8 +2132,8 @@
   },
   "density": {
    "path": "density.tif",
-   "sha256": "58784286ccfeca9cc8eac5ffd9ca8babc31e5e079f6786f4ac71650bf6d19d79",
-   "size": 52972,
+   "sha256": "d7dfd72122be1e58a3ca459173b79d7c018c9270867b605a9d429ee3304a94d2",
+   "size": 52918,
    "kind": "density",
    "step": "qa",
    "description": "Point density (pts/m²)",
@@ -2150,8 +2150,8 @@
   },
   "boundary": {
    "path": "boundary.geojson",
-   "sha256": "1b69548c93b8462aa139c07c0787bcbe0ccec3635aea5c99d21a4c07b6c89a7b",
-   "size": 3569,
+   "sha256": "e3ecbe1facf4af4ae229eb63e73ca244030db9afb35dddfab926396208251f34",
+   "size": 3506,
    "kind": "boundary",
    "step": "qa",
    "description": "Coverage boundary (hexbin)",
@@ -2159,8 +2159,8 @@
   },
   "coverage": {
    "path": "coverage.tif",
-   "sha256": "5de94afd6ec471ca14c7059f8766258e51504ac7e2c0252dd7ee875f5373abd2",
-   "size": 2182,
+   "sha256": "71ce315be851a8803a98102934407d24aa395c3cedd4c7ad29dc53b389bf3231",
+   "size": 2172,
    "kind": "coverage",
    "step": "qa",
    "description": "Coverage mask on the density grid",
@@ -2168,8 +2168,8 @@
   },
   "gaps": {
    "path": "gaps.geojson",
-   "sha256": "256a56cd96d3d344beb1e38e3391bdafd8af69a44434478364066d44263d65a3",
-   "size": 584462,
+   "sha256": "7db6bbe83cf986f95cd707d33468b91ad3dde3c500e79dea96f19af2a422c435",
+   "size": 584812,
    "kind": "gaps",
    "step": "qa",
    "description": "Cells below 1.25 pts/m²",
@@ -2177,8 +2177,8 @@
   },
   "classified": {
    "path": "ground.copc.laz",
-   "sha256": "2384fd0ad7538d8e2d504238fc3b3c929e91788b86d5b147e2308b95be4d6f09",
-   "size": 1651238,
+   "sha256": "ce8ddfb39e8fcf147997f7ef894c8438d62044d297b2b39078afb3864828317a",
+   "size": 1645329,
    "kind": "classified",
    "step": "ground",
    "description": "Point cloud classified by SMRF (COPC)",
@@ -2186,8 +2186,8 @@
   },
   "dtm": {
    "path": "dtm.tif",
-   "sha256": "0bd39a53e7a7fa4a7ffea49fabc70bdb9be635c42ea03317d78c6a855032c585",
-   "size": 1268495,
+   "sha256": "26aa77e27d4096a8e5a69dbc6b24b031c488d263c6debf001f4fd0c3234d5ea1",
+   "size": 1268805,
    "kind": "dtm",
    "step": "surfaces",
    "description": "DTM at 0.5 m",
@@ -2200,13 +2200,13 @@
      "width": 603,
      "height": 600
     },
-    "void_percent": 3.194
+    "void_percent": 3.211
    }
   },
   "dtm_voids": {
    "path": "dtm_voids.tif",
-   "sha256": "9ec4141bfcef498e542ba6cf822141be2dee51d4d9c9e5ee573bd8be62cf225a",
-   "size": 9433,
+   "sha256": "4695dac94f9d762e4e9f543df010caceeb00164a59dc65071024779a473ef9b0",
+   "size": 9442,
    "kind": "dtm_voids",
    "step": "surfaces",
    "description": "DTM void mask (1 void, 0 data, 255 outside coverage)",
@@ -2214,8 +2214,8 @@
   },
   "dsm": {
    "path": "dsm.tif",
-   "sha256": "c0d9a624ad3b851320c94508d10c4b60507395e4006c72bf48a713c008b61cc0",
-   "size": 1273116,
+   "sha256": "e35e863ed35cc918591358f9ffc0f376714abdfa3edce3d306766e1b6d72e3d4",
+   "size": 1272977,
    "kind": "dsm",
    "step": "surfaces",
    "description": "DSM at 0.5 m",
@@ -2228,13 +2228,13 @@
      "width": 603,
      "height": 600
     },
-    "void_percent": 0.782
+    "void_percent": 0.789
    }
   },
   "dsm_voids": {
    "path": "dsm_voids.tif",
-   "sha256": "199f57d180ea95234797cc0a68c16d191352815d9e393a3e48d03699f4951c88",
-   "size": 4899,
+   "sha256": "a704baf9cb78b85fda129f3643c937d29b60a619ed9772b5cefa7b11248085ab",
+   "size": 4891,
    "kind": "dsm_voids",
    "step": "surfaces",
    "description": "DSM void mask (1 void, 0 data, 255 outside coverage)",
@@ -2242,8 +2242,8 @@
   },
   "chm": {
    "path": "chm.tif",
-   "sha256": "7423142c1dd11b04f9721913e766dcd1f462f9d5b122fde28992a4750bf6229f",
-   "size": 464548,
+   "sha256": "c8e59046a7ac0a6fd52bcd7cc614919593aab5cca0efc4be90c23dc8fed4dd6c",
+   "size": 465920,
    "kind": "chm",
    "step": "surfaces",
    "description": "CHM at 0.5 m",
@@ -2256,13 +2256,13 @@
      "width": 603,
      "height": 600
     },
-    "void_percent": 29.41
+    "void_percent": 29.422
    }
   },
   "chm_voids": {
    "path": "chm_voids.tif",
-   "sha256": "af0ecd4f9f50be3dac64d64c8f65e443ff01e68d26c6bbbfc874636cecbba05c",
-   "size": 47176,
+   "sha256": "2dbba3ab19a1619772df51061e2bcac8e08cbc559bbd8e011d644b6e47b5e54f",
+   "size": 47134,
    "kind": "chm_voids",
    "step": "surfaces",
    "description": "CHM void mask (1 void, 0 data, 255 outside coverage)",
@@ -2270,8 +2270,8 @@
   },
   "hillshade": {
    "path": "hillshade.tif",
-   "sha256": "80a9f1fa6b0dfbd447829439d5cefdef2937cebb83e1664b0188af41ce2b4715",
-   "size": 273231,
+   "sha256": "e15cd06d2754296cec408267bd830e6f7a4af7a997719aeaf830869cb9857b94",
+   "size": 273222,
    "kind": "hillshade",
    "step": "surfaces",
    "description": "Multidirectional hillshade of the DTM",
@@ -2279,7 +2279,7 @@
   },
   "contours": {
    "path": "contours.gpkg",
-   "sha256": "edcee568b46de5768fb4b4b0fe4fe4484d5e2053b51046a348929ff6549a032a",
+   "sha256": "c9a511e4cbf71a0cfce47fa8704959ad621b226a5a58d419acec2907f393230f",
    "size": 847872,
    "kind": "contours",
    "step": "contours",
@@ -2291,8 +2291,8 @@
   },
   "contours_geojson": {
    "path": "contours.geojson",
-   "sha256": "7b839729b17b8d4de8195f5d20f5061ac15307e2ad80f8e34eb13cf5f90d4f79",
-   "size": 1342146,
+   "sha256": "d9ea5c7fdb4a5421052b678c9e01e36edb1bbd6787136bb0acbc627aa5bf0d60",
+   "size": 1342922,
    "kind": "contours_geojson",
    "step": "contours",
    "description": "Contours (GeoJSON)",
@@ -2300,8 +2300,8 @@
   },
   "report": {
    "path": "report.html",
-   "sha256": "65e1da13f40542d1ff148dd28e0fc6997957b37f1a4370e9861a61123270b629",
-   "size": 546385,
+   "sha256": "afa08495ec1a7b97d4ee96e404d4a8134c9cad68c3673416b2473ffbe1c6d57b",
+   "size": 546237,
    "kind": "report",
    "step": "report",
    "description": "Survey report (HTML, printable)",
@@ -2309,7 +2309,7 @@
   },
   "volume": {
    "path": "volume.json",
-   "sha256": "1a0a2bc5a76e205a8e7424a97819ab5fd1cf2a234935f9ad76acb0648bd581fd",
+   "sha256": "9f8724503618fd4990f8214b1b7a867b36f6ee02c3a784ea6bbf692176b366d2",
    "size": 1111,
    "kind": "volume",
    "step": "volume",
@@ -2318,8 +2318,8 @@
   },
   "profile": {
    "path": "profile.csv",
-   "sha256": "fa727054e77f5ae5626cd1a93e5fea147c69bd8581a1fa987996c3ec622dc755",
-   "size": 9174,
+   "sha256": "dc6b873faab32a3f5108dcbe96fd28bae15e70cc19921f8ff03cf6f0976c57ec",
+   "size": 9186,
    "kind": "profile",
    "step": "profile",
    "description": "Profile along drawn line (CSV)",
@@ -2327,8 +2327,8 @@
   },
   "profile_svg": {
    "path": "profile.svg",
-   "sha256": "96a483ddb015ac9b198a5c50914a49f75783abee5ae46a9c8024e02e40617678",
-   "size": 6929,
+   "sha256": "6f06f12a1f6cb74775497b144a6120f9f24136c96278b83a83cddc70d0cfe634",
+   "size": 6951,
    "kind": "profile_svg",
    "step": "profile",
    "description": "Profile along drawn line (SVG)",
@@ -2336,19 +2336,19 @@
   }
  },
  "timings": {
-  "ingest": 2.908,
-  "qa": 3.452,
-  "ground": 4.664,
-  "surfaces": 3.461,
-  "contours": 0.318,
-  "report": 0.276,
-  "volume": 0.681,
-  "profile": 0.456
+  "ingest": 3.228,
+  "qa": 3.374,
+  "ground": 4.858,
+  "surfaces": 3.735,
+  "contours": 0.344,
+  "report": 0.273,
+  "volume": 0.797,
+  "profile": 0.536
  },
  "warnings": [
   "Vertical datum ASSUMED, not read from the data: --assume-vertical EPSG:5703: the input declares no vertical datum; the user stated its heights are NAVD88 height",
   "The transformation used (Inverse of Popular Visualisation Pseudo-Mercator + Inverse of NAD83(2011) to WGS 84 (1) + UTM zone 11N) is only accurate to ~2.0 m — not survey grade",
-  "6.0% of the covered area is below the density threshold (25% of the median density (5.00 pts/m²))",
+  "6.1% of the covered area is below the density threshold (25% of the median density (5.00 pts/m²))",
   "CHM has 29.4% voids inside the coverage (sparse bins: try --chm-method radius or a coarser --res)"
  ],
  "steps_done": [
