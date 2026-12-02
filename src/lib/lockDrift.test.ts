@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lockChurn } from "../../scripts/lock-drift.mjs";
+import { lockChurn, parseArgs } from "../../scripts/lock-drift.mjs";
 
 type Pkgs = Record<string, { name?: string; version?: string; resolved?: string; integrity?: string }>;
 const lock = (packages: Pkgs, lockfileVersion = 3, root = "x") => ({ lockfileVersion, packages: { "": { name: root }, ...packages } });
@@ -29,5 +29,20 @@ describe("lockChurn (scripts/lock-drift.mjs, CI's lock-drift check)", () => {
 
   it("refuses a lock without `packages` (lockfileVersion 1)", () => {
     expect(() => lockChurn({ lockfileVersion: 1 }, lock({}))).toThrow(/packages/);
+  });
+});
+
+// Audit pack-argus-sightline-0537c710bc: `--max` with no value or a typo read as NaN, which passed every lock.
+describe("parseArgs (scripts/lock-drift.mjs)", () => {
+  it("reads the base ref and --max, with their defaults", () => {
+    expect(parseArgs([])).toEqual({ ref: "origin/dev", max: 60 });
+    expect(parseArgs(["origin/main", "--max", "10"])).toEqual({ ref: "origin/main", max: 10 });
+    expect(parseArgs(["--max", "0", "abc123"])).toEqual({ ref: "abc123", max: 0 });
+  });
+
+  it("refuses a --max that is missing, not a number, or negative", () => {
+    for (const argv of [["--max"], ["--max", "abc"], ["--max", "-1"], ["--max", "1.5"], ["--max", ""]]) {
+      expect(() => parseArgs(argv), argv.join(" ")).toThrow(/--max needs a whole number/);
+    }
   });
 });

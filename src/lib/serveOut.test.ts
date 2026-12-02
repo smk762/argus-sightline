@@ -1,0 +1,85 @@
+import { request } from "node:http";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import type { Server } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { byteRange, serveOut } from "../../scripts/serve-out.mjs";
+
+// The static server scripts/demo-e2e.mjs drives the hosted demo against (out/ with HTTP range support).
+let dir: string;
+let server: Server;
+let base: string;
+
+/** A raw request, so the path reaches the server exactly as written (no client-side normalisation). */
+function get(path: string, headers: Record<string, string> = {}) {
+  return new Promise<{ status: number; headers: Record<string, unknown>; body: string }>((ok, fail) => {
+    const u = new URL(base);
+    request({ host: u.hostname, port: u.port, path, headers }, (res) => {
+      let body = "";
+      res.on("data", (c) => (body += c));
+      res.on("end", () => ok({ status: res.statusCode ?? 0, headers: res.headers, body }));
+    })
+      .on("error", fail)
+      .end();
+  });
+}
+
+beforeAll(async () => {
+  dir = mkdtempSync(join(tmpdir(), "serve-out-"));
+  mkdirSync(join(dir, "out", "empty"), { recursive: true });
+  mkdirSync(join(dir, "out-old"));
+  writeFileSync(join(dir, "out", "index.html"), "home");
+  writeFileSync(join(dir, "out", "data.bin"), "0123456789");
+  writeFileSync(join(dir, "out-old", "secret"), "outside");
+  ({ server, base } = await serveOut(join(dir, "out")));
+});
+
+afterAll(() => {
+  server.close();
+  rmSync(dir, { recursive: true, force: true });
+});
+
+describe("serveOut", () => {
+  it("serves a page and a file", async () => {
+    expect(await get("/")).toMatchObject({ status: 200, body: "home" });
+    expect(await get("/data.bin")).toMatchObject({ status: 200, body: "0123456789" });
+  });
+
+  // Audit pack-argus-sightline-6b22fd2b55: a string-prefix check let /x/out-old pass for root /x/out.
+  it("never serves a sibling of the root that shares its prefix", async () => {
+    const res = await get("/..%2Fout-old/secret");
+    expect(res.status).toBe(403);
+    expect(res.body).not.toContain("outside");
+  });
+
+  // Audit pack-argus-sightline-881d9e745d: these threw inside the async handler (an unhandled rejection).
+  it("answers a bad path, a directory with no index and a missing 404 page instead of crashing", async () => {
+    expect((await get("/%E0%A4%A")).status).toBe(400);
+    expect((await get("/empty/")).status).toBe(404);
+    expect((await get("/nowhere")).status).toBe(404); // out/ has no 404.html
+    expect(await get("/")).toMatchObject({ status: 200, body: "home" }); // still up
+  });
+
+  // Audit pack-argus-sightline-28a4a700f4: unsatisfiable ranges sent a 206 with a bad Content-Range.
+  it("answers ranges with 206, or 416 when none of the range is in the file", async () => {
+    expect(await get("/data.bin", { range: "bytes=2-4" })).toMatchObject({ status: 206, body: "234" });
+    expect(await get("/data.bin", { range: "bytes=-3" })).toMatchObject({ status: 206, body: "789" });
+    const whole = await get("/data.bin", { range: "bytes=-99" });
+    expect(whole).toMatchObject({ status: 206, body: "0123456789" });
+    expect(whole.headers["content-range"]).toBe("bytes 0-9/10");
+    const past = await get("/data.bin", { range: "bytes=10-" });
+    expect(past.status).toBe(416);
+    expect(past.headers["content-range"]).toBe("bytes */10");
+  });
+});
+
+describe("byteRange", () => {
+  it("reads a range, or says it can't be satisfied, or that there is none", () => {
+    expect(byteRange("bytes=0-", 10)).toEqual({ start: 0, end: 9 });
+    expect(byteRange("bytes=3-100", 10)).toEqual({ start: 3, end: 9 });
+    expect(byteRange("bytes=-99", 10)).toEqual({ start: 0, end: 9 });
+    for (const h of ["bytes=10-", "bytes=5-2", "bytes=-0"]) expect(byteRange(h, 10), h).toBe("unsatisfiable");
+    for (const h of [undefined, "", "bytes=-", "items=0-1", "bytes=0-1,4-5"]) expect(byteRange(h, 10), String(h)).toBeNull();
+  });
+});

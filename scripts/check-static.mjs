@@ -10,52 +10,79 @@
 // Adapted from argus-cull's.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const out = process.argv[2] ?? "out";
-const tapeDir = (process.env.NEXT_PUBLIC_SIGHTLINE_TAPE_URL || "/data-tape").replace(/^\/+|\/+$/g, "");
-const MAX_FILE = 25 * 1024 * 1024;
-const MAX_FILES = 20000;
-const problems = [];
-const files = readdirSync(out, { withFileTypes: true, recursive: true }).filter((e) => e.isFile()).map((e) => join(e.parentPath, e.name));
-const inTape = (f) => relative(out, f).startsWith(tapeDir + sep);
-const pages = files.filter((f) => f.endsWith(".html") && !inTape(f));
-
-if (files.length > MAX_FILES) problems.push(`${files.length} files: more than the host's ${MAX_FILES}`);
-for (const f of files) if (statSync(f).size > MAX_FILE) problems.push(`${f} is over 25 MiB`);
-if (existsSync(join(out, "api"))) problems.push("out/api exists: an API route was exported");
-if (!existsSync(join(out, "_headers"))) problems.push("no _headers file");
-// Copied into public/ by postinstall (scripts/copy-wasm.mjs); without them the map or the 3D view is blank.
-for (const f of ["maplibre-gl-worker.mjs", "laz-perf.wasm"]) if (!existsSync(join(out, f))) problems.push(`no ${f} (npm postinstall)`);
-// The imported survey docs name the API's port in their prose ("serve on :8107"), so there only an href or
-// src that points at it counts; anywhere else, any mention does.
-const docsDir = join(out, "docs");
-for (const file of pages) {
-  const html = readFileSync(file, "utf8");
-  if (!html.includes('http-equiv="Content-Security-Policy"')) problems.push(`${file} has no CSP <meta>`);
-  const port = file.startsWith(docsDir) ? /(?:href|src)="[^"]*:8107/ : /:8107|localhost/;
-  if (port.test(html)) problems.push(`${file} references a live argus-survey API`);
-}
-const tapeJson = join(out, tapeDir, "tape.json");
-if (!existsSync(tapeJson)) problems.push(`no tape at ${tapeJson}`);
-else {
-  const tape = JSON.parse(readFileSync(tapeJson, "utf8"));
+/**
+ * What is wrong with the tape in the export at `out`: tape.json, and every file it names (map views, their images,
+ * products), plus a page per job. Each problem is reported, never thrown, so one bad entry can't hide the rest.
+ */
+export function tapeProblems(out, tapeDir) {
+  const problems = [];
+  const tapeJson = join(out, tapeDir, "tape.json");
+  if (!existsSync(tapeJson)) return [`no tape at ${tapeJson}`];
+  const read = (rel) => {
+    try {
+      return JSON.parse(readFileSync(join(out, tapeDir, rel), "utf8"));
+    } catch (e) {
+      problems.push(`${rel} is not valid JSON (${e.message})`);
+      return null;
+    }
+  };
+  const tape = read("tape.json");
+  if (!tape) return problems;
   const need = (rel) => {
-    if (!existsSync(join(out, tapeDir, rel))) problems.push(`tape file missing: ${rel}`);
+    const there = existsSync(join(out, tapeDir, rel));
+    if (!there) problems.push(`tape file missing: ${rel}`);
+    return there;
   };
   for (const f of ["health.json", "doctor.json", "inputs.json", "jobs.json", tape.provenance ?? "PROVENANCE.md"]) need(f);
-  for (const [job, kinds] of Object.entries(tape.views)) {
+  if (!tape.views) problems.push("tape.json has no views");
+  for (const [job, kinds] of Object.entries(tape.views ?? {})) {
     need(`jobs/${job}/job.json`);
     for (const kind of kinds) {
-      need(`jobs/${job}/web/${kind}.json`);
-      const view = JSON.parse(readFileSync(join(out, tapeDir, `jobs/${job}/web/${kind}.json`), "utf8"));
-      if (view.url) need(view.url);
+      const rel = `jobs/${job}/web/${kind}.json`;
+      if (!need(rel)) continue;
+      const view = read(rel);
+      if (view?.url) need(view.url);
     }
     if (!existsSync(join(out, "jobs", job, "index.html"))) problems.push(`no page exported for job ${job}`);
   }
-  for (const products of Object.values(tape.products)) for (const rel of Object.values(products)) need(rel);
+  if (!tape.products) problems.push("tape.json has no products");
+  for (const products of Object.values(tape.products ?? {})) for (const rel of Object.values(products)) need(rel);
+  return problems;
 }
-if (problems.length) {
-  console.error(`check-static: ${problems.length} problem(s)\n  ${problems.join("\n  ")}`);
-  process.exit(1);
+
+function main() {
+  const out = process.argv[2] ?? "out";
+  const tapeDir = (process.env.NEXT_PUBLIC_SIGHTLINE_TAPE_URL || "/data-tape").replace(/^\/+|\/+$/g, "");
+  const MAX_FILE = 25 * 1024 * 1024;
+  const MAX_FILES = 20000;
+  const problems = [];
+  const files = readdirSync(out, { withFileTypes: true, recursive: true }).filter((e) => e.isFile()).map((e) => join(e.parentPath, e.name));
+  const inTape = (f) => relative(out, f).startsWith(tapeDir + sep);
+  const pages = files.filter((f) => f.endsWith(".html") && !inTape(f));
+
+  if (files.length > MAX_FILES) problems.push(`${files.length} files: more than the host's ${MAX_FILES}`);
+  for (const f of files) if (statSync(f).size > MAX_FILE) problems.push(`${f} is over 25 MiB`);
+  if (existsSync(join(out, "api"))) problems.push("out/api exists: an API route was exported");
+  if (!existsSync(join(out, "_headers"))) problems.push("no _headers file");
+  // Copied into public/ by postinstall (scripts/copy-wasm.mjs); without them the map or the 3D view is blank.
+  for (const f of ["maplibre-gl-worker.mjs", "laz-perf.wasm"]) if (!existsSync(join(out, f))) problems.push(`no ${f} (npm postinstall)`);
+  // The imported survey docs name the API's port in their prose ("serve on :8107"), so there only an href or
+  // src that points at it counts; anywhere else, any mention does.
+  const docsDir = join(out, "docs");
+  for (const file of pages) {
+    const html = readFileSync(file, "utf8");
+    if (!html.includes('http-equiv="Content-Security-Policy"')) problems.push(`${file} has no CSP <meta>`);
+    const port = file.startsWith(docsDir) ? /(?:href|src)="[^"]*:8107/ : /:8107|localhost/;
+    if (port.test(html)) problems.push(`${file} references a live argus-survey API`);
+  }
+  problems.push(...tapeProblems(out, tapeDir));
+  if (problems.length) {
+    console.error(`check-static: ${problems.length} problem(s)\n  ${problems.join("\n  ")}`);
+    process.exit(1);
+  }
+  console.log(`check-static: ${files.length} files, pure static, CSP on every page, tape in ${tapeDir}/`);
 }
-console.log(`check-static: ${files.length} files, pure static, CSP on every page, tape in ${tapeDir}/`);
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main();
