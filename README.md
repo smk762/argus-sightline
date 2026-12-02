@@ -54,6 +54,8 @@ Open the UI and press **Start the guided demo**. Put your own `.las`/`.laz`, pol
 
 The survey container carries the suite's discovery labels (`argus.peer: survey`, `argus.service`, `argus.health`, `argus.port`), which argus-iris's agents read to list it in the suite directory. Nothing else reads them.
 
+The survey container also mounts the suite settings file's directory, `/etc/argus`, read-only, and joins group 8120 to read it (argus-cortex ADR-0009). The host file is `/etc/argus/suite.env`, owned by root, group `argus` (gid 8120), mode 640. `python -m argus_cortex.settings --container` prints the steps to set it up. A host without the directory still starts, with no suite settings. The UI reads none of them.
+
 | Variable | Default | |
 |---|---|---|
 | `ARGUS_SURVEY_BROWSER_URL` | `http://localhost:8107` | The API as the *browser* sees it. Empty means same origin; a path prefix works behind a proxy. Called `ARGUS_SURVEY_URL` up to 0.2.0; see below. |
