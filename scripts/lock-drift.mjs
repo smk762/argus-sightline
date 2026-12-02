@@ -36,10 +36,26 @@ export function lockChurn(base, head) {
   return { added, removed, changed, versionMoved, total: added.length + removed.length + changed.length };
 }
 
-function main(argv) {
+/**
+ * `[base-ref] [--max N]` as `{ref, max}`. A `--max` with no value, or one that isn't a whole number of entries,
+ * throws: read as NaN, every `total > max` would be false and the gate would pass anything.
+ */
+export function parseArgs(argv) {
   const maxAt = argv.indexOf("--max");
-  const max = maxAt >= 0 ? Number(argv[maxAt + 1]) : 60;
-  const ref = argv.find((a, i) => !a.startsWith("--") && argv[i - 1] !== "--max") ?? "origin/dev";
+  const raw = maxAt >= 0 ? argv[maxAt + 1] : "60";
+  if (!/^\d+$/.test(raw ?? "")) throw new Error(`--max needs a whole number of entries, got ${raw === undefined ? "nothing" : JSON.stringify(raw)}`);
+  const ref = argv.find((a, i) => !a.startsWith("--") && i !== maxAt + 1) ?? "origin/dev";
+  return { ref, max: Number(raw) };
+}
+
+function main(argv) {
+  let ref, max;
+  try {
+    ({ ref, max } = parseArgs(argv));
+  } catch (e) {
+    console.error(`lock-drift: ${e.message}\nusage: node scripts/lock-drift.mjs [base-ref] [--max N]`);
+    process.exit(2);
+  }
   const root = fileURLToPath(new URL("..", import.meta.url));
   let baseText;
   try {
