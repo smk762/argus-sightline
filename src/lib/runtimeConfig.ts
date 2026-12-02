@@ -63,7 +63,7 @@ function isAbsoluteUrl(value: string): boolean {
 
 /**
  * Trim and drop trailing slashes; warn about a scheme-less value that would only fail in a browser. The warning
- * names the variable, never the value: a malformed URL (`user:token@host:8107`) can still carry credentials.
+ * names the variable, never the value (a URL can carry credentials, as in `user:token@host:8107`).
  */
 export function normalizeBase(value: string, name = SURVEY_BROWSER_URL): string {
   const base = value.trim().replace(/\/+$/, "");

@@ -32,6 +32,7 @@ Each rule names what fails when it is broken. An **UNENFORCED** row links the is
 | Code branches on runtime state instead of `staticDemo()` | `src/lib/rules.test.ts:45-48` (no new env switch), `:100-127` (no branch on `location.host*` or the hosted domain; the tape is named only in `demo.ts` and the static page list, reached only through `staticApi.ts`, and every hand-off in `surveyApi.ts` sits under `staticDemo()`) |
 | `geo.ts` lengths or areas feed a deliverable (they are approximate, for drawing) | `src/lib/rules.test.ts:52-55` (who may call `lineLength`/`ringArea`) |
 | A map shortcut fires in an editable target (Backspace in a field undoes a vertex) | `src/lib/rules.test.ts:59-63` (page-wide key listeners call `isEditable()`) |
+| A forced re-ingest sends datum, crop or pipeline settings the panel hides (or silently drops the job's recorded ones) | `src/lib/rules.test.ts` ("a forced re-ingest sends only what the panel shows"); `src/lib/reingest.test.ts` (settings read back from `job.json`, the rest listed as unrecovered) |
 | The CSP loosens (`'unsafe-inline'`, no nonce, a page without CSP) | `src/lib/csp.test.ts:5`, `src/lib/pagesCsp.test.ts:5,16`, `scripts/check-static.mjs:34` |
 | The static export ships an API route or points at an API | `scripts/check-static.mjs:25,35-36` (CI `build:pages`, `ci.yml:30`) |
 | `vendor/dh/` is edited | CI `dh-shared` (`ci.yml:35-43`); `public/dh-theme.js` copy: `src/lib/shared.test.ts:42` |
