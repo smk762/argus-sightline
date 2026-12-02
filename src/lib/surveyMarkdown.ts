@@ -5,7 +5,8 @@
  * - Links between imported files stay in the docs. Everything else opens in a new
  *   tab, and a scheme other than http(s)/mailto is dropped (resolveDocLink).
  * - Images load only from this origin, so reading the docs fetches nothing from a
- *   third party. One that was not imported renders as a link instead.
+ *   third party. One that was not imported renders as a link instead, or, inside a
+ *   link already (a badge), as that link's text: links never nest.
  * - Raw HTML in the markdown is dropped (an inline tag's text stays). The files are
  *   pinned and hash-checked, but the page still shouldn't trust them with markup.
  *   README's logo is the one casualty; its images are off-origin anyway.
@@ -33,6 +34,7 @@ export function docTitle(markdown: string, fallback: string): string {
  */
 export function renderSurveyDoc(markdown: string, file: string, title = ""): string {
   const seen = new Map<string, number>();
+  let inLink = 0; // inline links being rendered around the current token
   const marked = new Marked({ gfm: true, async: false });
   marked.use({
     renderer: {
@@ -45,7 +47,13 @@ export function renderSurveyDoc(markdown: string, file: string, title = ""): str
         return `<h${token.depth} id="${id}">${this.parser.parseInline(token.tokens)}</h${token.depth}>\n`;
       },
       link(this: { parser: { parseInline(t: Tokens.Generic[]): string } }, token: Tokens.Link) {
-        const inner = this.parser.parseInline(token.tokens);
+        inLink += 1;
+        let inner: string;
+        try {
+          inner = this.parser.parseInline(token.tokens);
+        } finally {
+          inLink -= 1;
+        }
         const to = resolveDocLink(token.href, file);
         if (!to) return inner;
         const title = token.title ? ` title="${escapeHtml(token.title)}"` : "";
@@ -56,6 +64,7 @@ export function renderSurveyDoc(markdown: string, file: string, title = ""): str
         const src = resolveDocImage(token.href, file);
         const alt = escapeHtml(token.text);
         if (src) return `<img src="${escapeHtml(src)}" alt="${alt}" loading="lazy" decoding="async">`;
+        if (inLink > 0) return alt;
         const to = resolveDocLink(token.href, file);
         if (!to) return alt;
         if (!to.external) return `<a href="${escapeHtml(to.href)}">${alt || "image"}</a>`;

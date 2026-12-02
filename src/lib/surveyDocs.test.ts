@@ -154,6 +154,18 @@ describe("renderSurveyDoc", () => {
     expect(html).toContain('<a href="/docs/survey/datums#why-red">in</a>');
   });
 
+  // survey's README opens with badges: an off-site image inside a link. As a link of its own it nested one <a>
+  // in another, and the browser split them so the visible link went to the badge's SVG.
+  it("renders an off-site image inside a link as the link's text, never a nested link", () => {
+    const html = renderSurveyDoc("[![Docs](https://img.shields.io/badge/docs-x.svg)](https://docs.dragonhound.dev/)\n", "README.md");
+    expect(html).toBe(
+      '<p><a href="https://docs.dragonhound.dev/" target="_blank" rel="noopener noreferrer">Docs<span class="sr-only"> (opens in new tab)</span></a></p>\n',
+    );
+    const readme = renderSurveyDoc(read("README.md"), "README.md");
+    expect(readme).not.toMatch(/<a [^>]*>(?:(?!<\/a>)[\s\S])*<a /);
+    expect(readme).not.toContain("img.shields.io");
+  });
+
   it("puts tables in their own scroll box and serves images locally", () => {
     const html = renderSurveyDoc(read("README.md"), "README.md");
     expect(html).toContain('<div class="doc-table"><table>');
