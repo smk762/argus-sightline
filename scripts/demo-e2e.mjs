@@ -6,12 +6,12 @@
 //   make pages && node scripts/demo-e2e.mjs [out | https://preview.example] [screenshot-dir]
 //
 // Needs Playwright and a Chromium it can launch. It is not a dependency of the app: point PLAYWRIGHT_DIR at a
-// folder whose node_modules holds `playwright` (and CHROMIUM at a browser binary if its own is not installed). Serves out/ itself with HTTP range support, which the 3D view
-// needs (copc.js reads the COPC by range), as the static host does. Adapted from argus-cull's sidebar-e2e.mjs.
-import { createServer } from "node:http";
-import { mkdir, readFile, stat } from "node:fs/promises";
+// folder whose node_modules holds `playwright` (and CHROMIUM at a browser binary if its own is not installed). Serves out/ itself
+// through serve-out.mjs, with HTTP range support, which the 3D view needs (copc.js reads the COPC by range), as the static host does. Adapted from argus-cull's sidebar-e2e.mjs.
+import { mkdir } from "node:fs/promises";
 import { createRequire } from "node:module";
-import { extname, join, normalize, resolve } from "node:path";
+import { join, resolve } from "node:path";
+import { serveOut } from "./serve-out.mjs";
 
 const target = process.argv[2] ?? new URL("../out", import.meta.url).pathname;
 const shots = process.argv[3] ?? null;
@@ -26,46 +26,7 @@ try {
   process.exit(2);
 }
 
-const TYPES = {
-  ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml",
-  ".png": "image/png", ".ico": "image/x-icon", ".wasm": "application/wasm", ".woff2": "font/woff2", ".txt": "text/plain",
-  ".webmanifest": "application/manifest+json", ".md": "text/markdown",
-};
-
-/** out/ over HTTP: trailing-slash pages, the CSP and frame headers from _headers' first block, and Range. */
-async function serve() {
-  const server = createServer(async (req, res) => {
-    const path = decodeURIComponent(new URL(req.url, "http://x").pathname);
-    let file = normalize(join(root, path));
-    if (!file.startsWith(root)) return res.writeHead(403).end();
-    try {
-      if ((await stat(file)).isDirectory()) file = join(file, "index.html");
-    } catch {
-      try {
-        await stat(`${file}.html`);
-        file = `${file}.html`;
-      } catch {
-        file = join(root, "404.html");
-        res.statusCode = 404;
-      }
-    }
-    const body = await readFile(file);
-    res.setHeader("Content-Type", TYPES[extname(file)] ?? "application/octet-stream");
-    res.setHeader("Accept-Ranges", "bytes");
-    const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? "");
-    if (range && res.statusCode === 200) {
-      const start = range[1] === "" ? body.length - Number(range[2]) : Number(range[1]);
-      const end = range[1] === "" || range[2] === "" ? body.length - 1 : Math.min(Number(range[2]), body.length - 1);
-      res.writeHead(206, { "Content-Range": `bytes ${start}-${end}/${body.length}`, "Content-Length": end - start + 1 });
-      return res.end(body.subarray(start, end + 1));
-    }
-    res.end(body);
-  });
-  await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
-  return { server, base: `http://127.0.0.1:${server.address().port}` };
-}
-
-const { server, base } = remote ? { server: null, base: target.replace(/\/+$/, "") } : await serve();
+const { server, base } = remote ? { server: null, base: target.replace(/\/+$/, "") } : await serveOut(root);
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM || undefined,
   args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
