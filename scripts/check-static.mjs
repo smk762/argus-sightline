@@ -52,6 +52,20 @@ export function tapeProblems(out, tapeDir) {
   return problems;
 }
 
+/**
+ * What is wrong with the exported page `file` (under `out`), whose HTML is `html`: no CSP <meta>, or a reference to a
+ * live argus-survey API. The imported survey docs (out/docs/…) name the API's port in their prose ("serve on :8107"),
+ * so there only an href or src that points at it counts; anywhere else, out/docs.html included, any mention does.
+ */
+export function pageProblems(out, file, html) {
+  const problems = [];
+  if (!html.includes('http-equiv="Content-Security-Policy"')) problems.push(`${file} has no CSP <meta>`);
+  const inDocs = relative(out, file).startsWith("docs" + sep);
+  const port = inDocs ? /(?:href|src)="[^"]*:8107/ : /:8107|localhost/;
+  if (port.test(html)) problems.push(`${file} references a live argus-survey API`);
+  return problems;
+}
+
 function main() {
   const out = process.argv[2] ?? "out";
   const tapeDir = (process.env.NEXT_PUBLIC_SIGHTLINE_TAPE_URL || "/data-tape").replace(/^\/+|\/+$/g, "");
@@ -68,15 +82,7 @@ function main() {
   if (!existsSync(join(out, "_headers"))) problems.push("no _headers file");
   // Copied into public/ by postinstall (scripts/copy-wasm.mjs); without them the map or the 3D view is blank.
   for (const f of ["maplibre-gl-worker.mjs", "laz-perf.wasm"]) if (!existsSync(join(out, f))) problems.push(`no ${f} (npm postinstall)`);
-  // The imported survey docs name the API's port in their prose ("serve on :8107"), so there only an href or
-  // src that points at it counts; anywhere else, any mention does.
-  const docsDir = join(out, "docs");
-  for (const file of pages) {
-    const html = readFileSync(file, "utf8");
-    if (!html.includes('http-equiv="Content-Security-Policy"')) problems.push(`${file} has no CSP <meta>`);
-    const port = file.startsWith(docsDir) ? /(?:href|src)="[^"]*:8107/ : /:8107|localhost/;
-    if (port.test(html)) problems.push(`${file} references a live argus-survey API`);
-  }
+  for (const file of pages) problems.push(...pageProblems(out, file, readFileSync(file, "utf8")));
   problems.push(...tapeProblems(out, tapeDir));
   if (problems.length) {
     console.error(`check-static: ${problems.length} problem(s)\n  ${problems.join("\n  ")}`);
