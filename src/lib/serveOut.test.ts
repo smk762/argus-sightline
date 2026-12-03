@@ -4,7 +4,7 @@ import type { Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { byteRange, serveOut } from "../../scripts/serve-out.mjs";
+import { byteRange, defaultOut, serveOut } from "../../scripts/serve-out.mjs";
 
 // The static server scripts/demo-e2e.mjs drives the hosted demo against (out/ with HTTP range support).
 let dir: string;
@@ -81,5 +81,13 @@ describe("byteRange", () => {
     expect(byteRange("bytes=-99", 10)).toEqual({ start: 0, end: 9 });
     for (const h of ["bytes=10-", "bytes=5-2", "bytes=-0"]) expect(byteRange(h, 10), h).toBe("unsatisfiable");
     for (const h of [undefined, "", "bytes=-", "items=0-1", "bytes=0-1,4-5"]) expect(byteRange(h, 10), String(h)).toBeNull();
+  });
+});
+
+// Audit pack-argus-sightline-a3231cfecf: demo-e2e's default out/ came from a URL's pathname, still percent-encoded.
+describe("defaultOut", () => {
+  it("is a filesystem path, decoded, beside scripts/", () => {
+    expect(defaultOut("file:///home/x/my%20repo/scripts/demo-e2e.mjs")).toBe("/home/x/my repo/out");
+    expect(defaultOut()).toMatch(/[\\/]out$/);
   });
 });
