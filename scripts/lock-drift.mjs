@@ -44,7 +44,8 @@ export function parseArgs(argv) {
   const maxAt = argv.indexOf("--max");
   const raw = maxAt >= 0 ? argv[maxAt + 1] : "60";
   if (!/^\d+$/.test(raw ?? "")) throw new Error(`--max needs a whole number of entries, got ${raw === undefined ? "nothing" : JSON.stringify(raw)}`);
-  const ref = argv.find((a, i) => !a.startsWith("--") && i !== maxAt + 1) ?? "origin/dev";
+  // Only `--max`'s own value is skipped: with no `--max`, index 0 is the base ref, not a value.
+  const ref = argv.find((a, i) => !a.startsWith("--") && (maxAt < 0 || i !== maxAt + 1)) ?? "origin/dev";
   return { ref, max: Number(raw) };
 }
 
