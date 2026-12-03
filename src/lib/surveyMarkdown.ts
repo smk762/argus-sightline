@@ -29,6 +29,20 @@ export function docTitle(markdown: string, fallback: string): string {
 }
 
 /**
+ * A heading's rendered text, as GitHub slugs it: the text of text, code, emphasis and links, nothing from an
+ * image or raw HTML (the renderer drops tags; an inline tag's text arrives as its own text token).
+ */
+function plainText(tokens: Tokens.Generic[] = []): string {
+  let s = "";
+  for (const t of tokens) {
+    if (t.type === "image" || t.type === "html") continue;
+    if (t.tokens?.length) s += plainText(t.tokens);
+    else if (t.type === "text" || t.type === "codespan" || t.type === "escape") s += t.text;
+  }
+  return s;
+}
+
+/**
  * HTML for `markdown`, which lives at survey path `file` (relative links resolve from there).
  * A doc with no `# ` heading of its own is headed with `title`.
  */
@@ -39,8 +53,8 @@ export function renderSurveyDoc(markdown: string, file: string, title = ""): str
   marked.use({
     renderer: {
       heading(this: { parser: { parseInline(t: Tokens.Generic[]): string } }, token: Tokens.Heading) {
-        // GitHub slugs the rendered text, so a link in a heading counts by its text only.
-        const base = githubAnchor(token.text.replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1"));
+        // GitHub slugs the rendered text: emphasis marks, tags and images add nothing, a link only its text.
+        const base = githubAnchor(plainText(token.tokens));
         const n = seen.get(base) ?? 0;
         seen.set(base, n + 1);
         const id = n === 0 ? base : `${base}-${n}`;

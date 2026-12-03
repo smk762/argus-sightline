@@ -138,6 +138,17 @@ describe("renderSurveyDoc", () => {
     expect(renderSurveyDoc("## See [Datums](datums.md)\n", "docs/x.md")).toContain('<h2 id="see-datums">');
   });
 
+  // Audit pack-argus-sightline-ff20a1c892: the slug came from the raw markdown, so marks, tags and images leaked in.
+  it("slugs a heading's rendered text, as GitHub does", () => {
+    const id = (h: string) => renderSurveyDoc(`## ${h}\n`, "docs/x.md").match(/id="([^"]*)"/)?.[1];
+    expect(id("_foo_ bar")).toBe("foo-bar");
+    expect(id("**Bold** and ~~gone~~")).toBe("bold-and-gone");
+    expect(id("<code>x</code> y")).toBe("x-y");
+    expect(id("![logo](logo.png) Title")).toBe("title");
+    expect(id("[![badge](b.svg)](https://ci) CI")).toBe("ci");
+    expect(id("A & B \\_c")).toBe("a--b-_c");
+  });
+
   it("drops raw HTML and unsafe links, keeping their text", () => {
     const html = renderSurveyDoc('<script>alert(1)</script>\n\nA <b onclick="x">b</b> [c](javascript:alert(1))\n', "README.md");
     expect(html).toBe("<p>A b c</p>\n");
