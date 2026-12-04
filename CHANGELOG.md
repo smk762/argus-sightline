@@ -20,6 +20,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The warning about a malformed `ARGUS_SURVEY_BROWSER_URL` names the variable, not its value, which can carry credentials.
 - A drawn cut/fill or volume zone counts only when it closes into a ring with area. An empty drawing, or one with fewer than three distinct corners, sent a degenerate polygon while the form showed a zone; the run now waits for a real one.
 - Tooling: `scripts/check-static.mjs` reports a broken tape (no views or products, a file that isn't JSON, a missing view) instead of crashing before printing its problems; `scripts/lock-drift.mjs` refuses a `--max` that isn't a whole number rather than passing every lock; `scripts/record-tape.mjs` keeps the previous tape when a recording fails part way; and the hosted demo's browser check serves `out/` through `scripts/serve-out.mjs`, which stays inside `out/`, answers a bad request instead of dying, and sends 416 for a range outside the file.
+- Heading anchors in the imported survey docs are built from the heading's rendered text, as GitHub builds them. Emphasis marks, inline tags, image alt text and badge links no longer end up in an anchor, so `#…` links to those headings land.
+- Tooling: `scripts/lock-drift.mjs origin/main` compares against `origin/main` (with no `--max`, the ref was ignored and the check used `origin/dev`); `scripts/check-static.mjs` relaxes its port check only for pages under `out/docs/`, not for siblings such as `out/docs.html`; and `scripts/demo-e2e.mjs` finds `out/` when the checkout path contains a space.
 
 ## [0.2.0] - 2026-11-19
 
