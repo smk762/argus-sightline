@@ -1,8 +1,9 @@
+import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { tapeProblems } from "../../scripts/check-static.mjs";
+import { pageProblems, tapeProblems } from "../../scripts/check-static.mjs";
 
 const TAPE = "data-tape";
 let out: string;
@@ -59,5 +60,55 @@ describe("tapeProblems", () => {
     exportWithTape();
     rmSync(join(out, TAPE, "tape.json"));
     expect(tapeProblems(out, TAPE)).toEqual([`no tape at ${join(out, TAPE, "tape.json")}`]);
+  });
+});
+
+describe("pageProblems", () => {
+  const CSP = '<meta http-equiv="Content-Security-Policy" content="x">';
+  const root = join(tmpdir(), "out");
+  const page = (rel: string, body: string) => pageProblems(root, join(root, rel), CSP + body);
+
+  it("lets the imported docs mention the API's port in prose, but not link to it", () => {
+    expect(page("docs/survey/runbook.html", "<p>serve on :8107</p>")).toEqual([]);
+    expect(page("docs/survey/runbook.html", '<a href="http://localhost:8107/x">')).toHaveLength(1);
+  });
+
+  // Audit pack-argus-sightline-e110ba6b5a: out/docs.html and out/docs-foo/ matched the out/docs prefix.
+  it("holds a sibling of the docs directory to the strict check", () => {
+    for (const rel of ["docs.html", "docs-foo/index.html", "index.html"]) {
+      expect(page(rel, '<script>fetch("http://localhost:8107/x")</script>'), rel).toEqual([
+        `${join(root, rel)} references a live argus-survey API`,
+      ]);
+    }
+  });
+
+  it("reports a page without a CSP <meta>", () => {
+    expect(pageProblems(root, join(root, "index.html"), "<p>hi</p>")).toEqual([`${join(root, "index.html")} has no CSP <meta>`]);
+  });
+});
+
+describe("check-static (the CLI)", () => {
+  const CSP = '<meta http-equiv="Content-Security-Policy" content="x">';
+  const run = () => {
+    try {
+      execFileSync(process.execPath, ["scripts/check-static.mjs", out], { encoding: "utf8", stdio: "pipe", env: { ...process.env, NEXT_PUBLIC_SIGHTLINE_TAPE_URL: "" } });
+      return { code: 0, stderr: "" };
+    } catch (e) {
+      const err = e as { status: number; stderr: string };
+      return { code: err.status, stderr: err.stderr };
+    }
+  };
+
+  // Audit pack-argus-sightline-e110ba6b5a: out/docs.html matched the out/docs prefix and got the docs' lax check.
+  it("passes a clean export and fails a sibling of out/docs/ that calls the API", () => {
+    exportWithTape();
+    for (const f of ["_headers", "maplibre-gl-worker.mjs", "laz-perf.wasm"]) put(f, "");
+    put("jobs/j/index.html", CSP);
+    put("docs/survey/runbook.html", `${CSP}<p>serve on :8107</p>`);
+    expect(run()).toEqual({ code: 0, stderr: "" });
+    put("docs.html", `${CSP}<script>fetch("http://localhost:8107/x")</script>`);
+    const { code, stderr } = run();
+    expect(code).toBe(1);
+    expect(stderr).toContain(`${join(out, "docs.html")} references a live argus-survey API`);
   });
 });

@@ -3,6 +3,10 @@
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { extname, isAbsolute, join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+/** The repo's out/ beside `scripts/`, as a filesystem path (a URL's pathname stays percent-encoded: `my%20repo`). */
+export const defaultOut = (moduleUrl = import.meta.url) => fileURLToPath(new URL("../out", moduleUrl));
 
 const TYPES = {
   ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml",

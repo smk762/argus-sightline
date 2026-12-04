@@ -40,6 +40,11 @@ describe("parseArgs (scripts/lock-drift.mjs)", () => {
     expect(parseArgs(["--max", "0", "abc123"])).toEqual({ ref: "abc123", max: 0 });
   });
 
+  // Audit pack-argus-sightline-3621874d2f: with no --max, a lone base ref (index 0) was skipped as --max's value.
+  it("reads a base ref given without --max", () => {
+    expect(parseArgs(["origin/main"])).toEqual({ ref: "origin/main", max: 60 });
+  });
+
   it("refuses a --max that is missing, not a number, or negative", () => {
     for (const argv of [["--max"], ["--max", "abc"], ["--max", "-1"], ["--max", "1.5"], ["--max", ""]]) {
       expect(() => parseArgs(argv), argv.join(" ")).toThrow(/--max needs a whole number/);

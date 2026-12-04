@@ -11,9 +11,9 @@
 import { mkdir } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
-import { serveOut } from "./serve-out.mjs";
+import { defaultOut, serveOut } from "./serve-out.mjs";
 
-const target = process.argv[2] ?? new URL("../out", import.meta.url).pathname;
+const target = process.argv[2] ?? defaultOut();
 const shots = process.argv[3] ?? null;
 const remote = /^https?:\/\//.test(target);
 const root = remote ? null : resolve(target);
