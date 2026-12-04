@@ -10,6 +10,9 @@
 // Needs `make demo-data` and an API with SURVEY_ALLOW_PROCESS=1 at ARGUS_SURVEY_URL
 // (default http://localhost:8107), built from survey at SURVEY_COMMIT. Writes the
 // jobs record-e1 and record-e2, replacing them if they exist.
+//
+// Build survey for a recording from a *clone* at the commit, not a git worktree: hatch-vcs needs a real
+// .git in the build context.
 
 import { readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";

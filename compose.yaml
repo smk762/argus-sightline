@@ -42,6 +42,8 @@ services:
       ARGUS_PEER: survey  # the argus.peer label above, repeated so /health can report it
       # A local demo is about running steps; set 0 for a browse-only deployment.
       SURVEY_ALLOW_PROCESS: ${SURVEY_ALLOW_PROCESS:-1}
+      # The browser calls survey directly (CORS). survey's default origin is localhost:3000, which argus-studio
+      # and argus-cull often hold, so this UI runs on 3107 and names that origin here.
       SURVEY_CORS_ORIGINS: ${SURVEY_CORS_ORIGINS:-http://localhost:${UI_PORT:-3107}}
     volumes:
       - type: bind
