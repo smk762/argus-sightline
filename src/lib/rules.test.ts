@@ -1,5 +1,5 @@
-// Shape checks for CLAUDE.md's "Must never happen" rules that a grep can hold. Each is deliberately narrow:
-// it catches the obvious breach, and a failure means "ask first", not "the rule allows this".
+// Shape checks for the "Must never happen" rules (INVARIANTS.md, and CLAUDE.md's gaps) that a grep can hold.
+// Each is deliberately narrow: it catches the obvious breach, and a failure means "ask first", not "the rule allows this".
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -18,7 +18,7 @@ function sources(dir: string): string[] {
 }
 
 describe("dependencies", () => {
-  it("are only the ones CLAUDE.md lists; a new one needs the owner's yes first", () => {
+  it("are only the ones INVARIANTS.md lists; a new one needs the owner's yes first", () => {
     const pkg = JSON.parse(read("package.json"));
     expect(Object.keys(pkg.dependencies).sort()).toEqual(
       ["copc", "laz-perf", "maplibre-gl", "marked", "next", "react", "react-dom", "three"].sort(),

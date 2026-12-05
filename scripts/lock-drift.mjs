@@ -1,5 +1,5 @@
-// Fail when package-lock.json moves more packages than a dependency change explains (CLAUDE.md, "Must never
-// happen": the lockfile is re-resolved from scratch).
+// Fail when package-lock.json moves more packages than a dependency change explains (INVARIANTS.md, "Never":
+// the lockfile is re-resolved from scratch).
 //
 // npm 10's arborist crashes (`edgesOut`) resolving vitest 4's optional peers from scratch, so the lock was seeded
 // from argus-studio's and is only ever updated from an existing lock. `npm ci` already refuses a lock out of step

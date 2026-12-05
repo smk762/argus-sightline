@@ -1,6 +1,6 @@
 name: Lock drift
 
-# CLAUDE.md, "Must never happen": the lockfile is re-resolved from scratch. `npm ci` (ci.yml) refuses a lock out of
+# INVARIANTS.md: the lockfile is re-resolved from scratch. `npm ci` (ci.yml) refuses a lock out of
 # step with package.json; this catches a lock that was deleted and regenerated, which moves every transitive
 # version. A deliberate large move is labelled deps:lock.
 on:
