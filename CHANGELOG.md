@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Changed
+
+- CI calls argus-ci at its `v1.0.0` release, pinned by commit SHA, instead of the moving `@v1` tag; Dependabot proposes each later argus-ci release as a PR.
+
+### Changed
 - **Breaking:** the API base the browser uses is now `ARGUS_SURVEY_BROWSER_URL` (was `ARGUS_SURVEY_URL`), in the image, `compose.yaml` and `.env.example`. argus-cortex 0.16 made `ARGUS_SURVEY_URL` the suite-wide address *servers* use to reach argus-survey (`http://survey:8107`), and a host that set it would have handed the browser an address it can't reach (smk762/argus-cortex#209). To migrate, rename the variable wherever you set it for this UI (`.env`, `docker run -e`, a compose file). A value that is a path (starts with one `/`, such as `/api/survey`) is still read under the old name, with a deprecation warning. Any other value under the old name is ignored by the UI, with a warning that names the variable, and the browser gets the default `http://localhost:8107`. An empty `ARGUS_SURVEY_URL` no longer means same origin: set `ARGUS_SURVEY_BROWSER_URL=` for that. `make demo-record` and `make tape` call the API from Node, which is the suite-wide meaning, so they still read `ARGUS_SURVEY_URL`.
 
 ### Added
