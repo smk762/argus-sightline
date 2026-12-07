@@ -24,7 +24,11 @@ jobs:
       - run: git fetch --depth=1 origin "$BASE"
         env:
           BASE: ${{ github.base_ref }}
-      - run: node scripts/lock-drift.mjs "origin/$BASE"
+      # The base branch's copy of the check, run against this PR's lock: the PR's own copy could be edited to pass.
+      # Written beside the original so it resolves the repo root the same way.
+      - run: |
+          git show "origin/$BASE:scripts/lock-drift.mjs" > scripts/lock-drift.base.mjs
+          node scripts/lock-drift.base.mjs "origin/$BASE"
         env:
           BASE: ${{ github.base_ref }}
           LOCK_CHURN_OK: ${{ contains(github.event.pull_request.labels.*.name, 'deps:lock') && '1' || '0' }}

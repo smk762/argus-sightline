@@ -18,3 +18,17 @@ export function demoTable(record) {
     `  ${DEMO_END}`,
   ].join("\n");
 }
+
+/**
+ * `readme` with the text from DEMO_START to DEMO_END replaced by `table`. Throws unless each marker appears exactly
+ * once, start before end: a second start marker would otherwise hide the README after it from the splice.
+ */
+export function spliceDemoTable(readme, table) {
+  const count = (m) => readme.split(m).length - 1;
+  const start = readme.indexOf(DEMO_START);
+  const end = readme.indexOf(DEMO_END);
+  if (count(DEMO_START) !== 1 || count(DEMO_END) !== 1 || end < start) {
+    throw new Error(`README.md needs exactly one ${DEMO_START} … ${DEMO_END} pair, start first`);
+  }
+  return readme.slice(0, start) + table + readme.slice(end + DEMO_END.length);
+}

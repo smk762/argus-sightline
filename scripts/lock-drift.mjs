@@ -12,7 +12,7 @@
 // A deliberate large move (a framework major, a planned re-seed) sets LOCK_CHURN_OK=1; CI sets it from the PR's
 // `deps:lock` label.
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 /** Entries of a v2/v3 lock keyed by install path, as `version|resolved|integrity`. The root ("") is package.json's. */
@@ -83,4 +83,6 @@ function main(argv) {
   process.exit(1);
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main(process.argv.slice(2));
+// Run only when node was asked to run this file. Real paths on both sides: import.meta.url has symlinks resolved
+// and argv[1] does not, so through a symlinked checkout a plain compare skips main() and exits 0, a silent pass.
+if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) main(process.argv.slice(2));

@@ -48,9 +48,13 @@ function isNextPrefetch(request) {
 }
 
 async function visit(width, scheme) {
+  // boundingBox() doesn't wait and is null for an element that isn't rendered: wait for each, and count a missing one
+  // as a problem, since a check that measured nothing would otherwise pass.
+  const box = (l) => l.waitFor({ state: "visible", timeout: 5000 }).then(() => l.boundingBox(), () => null);
   const noOverlap = async (a, b, what) => {
-    const [ra, rb] = [await a.boundingBox(), await b.boundingBox()];
-    if (ra && rb && ra.x < rb.x + rb.width && rb.x < ra.x + ra.width && ra.y < rb.y + rb.height && rb.y < ra.y + ra.height)
+    const [ra, rb] = [await box(a), await box(b)];
+    if (!ra || !rb) problems.push(`${width}-${scheme} layout: ${!ra ? "the view toggle" : what} isn't rendered, so the overlap can't be checked`);
+    else if (ra.x < rb.x + rb.width && rb.x < ra.x + ra.width && ra.y < rb.y + rb.height && rb.y < ra.y + ra.height)
       problems.push(`${width}-${scheme} layout: ${what} covers the view toggle`);
   };
   const context = await browser.newContext({ viewport: { width, height: width > 600 ? 900 : 844 }, colorScheme: scheme, deviceScaleFactor: 1 });
