@@ -50,6 +50,14 @@ describe("serveOut", () => {
   });
 
   // Audit pack-argus-sightline-6b22fd2b55: a string-prefix check let /x/out-old pass for root /x/out.
+  // Audit pack-argus-sightline-aaa84fdfb7: `//data.bin` parsed as a host `data.bin` with path `/`, and got the home page.
+  it("reads a request target that starts with several slashes or a backslash as a path, not a host", async () => {
+    for (const path of ["//data.bin", "///data.bin", "/\\data.bin"]) {
+      expect(await get(path), path).toMatchObject({ status: 200, body: "0123456789" });
+    }
+    expect((await get("//missing.bin")).status).toBe(404);
+  });
+
   it("never serves a sibling of the root that shares its prefix", async () => {
     const res = await get("/..%2Fout-old/secret");
     expect(res.status).toBe(403);

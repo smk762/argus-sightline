@@ -28,7 +28,9 @@ import { cpSync, existsSync, readdirSync, readFileSync, realpathSync, writeFileS
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const INLINE_SCRIPT = /<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
+// A script with a `src` attribute is external. Only `src` itself: `data-src` and the like don't make a script external,
+// so a `src` that follows a `-` or a word character is part of another attribute's name.
+const INLINE_SCRIPT = /<script\b(?![^>]*(?<![\w-])src\s*=)[^>]*>([\s\S]*?)<\/script>/gi;
 
 /** @param {string} html @returns {string[]} CSP hash sources for each non-empty inline script. */
 export function inlineScriptHashes(html) {

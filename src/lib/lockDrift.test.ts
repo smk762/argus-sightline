@@ -45,6 +45,18 @@ describe("parseArgs (scripts/lock-drift.mjs)", () => {
     expect(parseArgs(["origin/main"])).toEqual({ ref: "origin/main", max: 60 });
   });
 
+  // Audit pack-argus-sightline-ea945e5b5b: `--max=10` was dropped unread and the looser default of 60 applied.
+  it("reads --max=N, and refuses any other option rather than dropping it", () => {
+    expect(parseArgs(["--max=10"])).toEqual({ ref: "origin/dev", max: 10 });
+    expect(parseArgs(["origin/main", "--max=0"])).toEqual({ ref: "origin/main", max: 0 });
+    for (const argv of [["--max=abc"], ["--max="], ["--max=-1"]]) {
+      expect(() => parseArgs(argv), argv.join(" ")).toThrow(/--max needs a whole number/);
+    }
+    for (const argv of [["--maximum", "5"], ["--mx=5"], ["-m", "5"]]) {
+      expect(() => parseArgs(argv), argv.join(" ")).toThrow(/unknown option/);
+    }
+  });
+
   it("refuses a --max that is missing, not a number, or negative", () => {
     for (const argv of [["--max"], ["--max", "abc"], ["--max", "-1"], ["--max", "1.5"], ["--max", ""]]) {
       expect(() => parseArgs(argv), argv.join(" ")).toThrow(/--max needs a whole number/);

@@ -3,6 +3,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -130,11 +131,46 @@ describe("map shortcuts", () => {
   });
 });
 
-/** A file's code with line and block comments blanked, so a rule reads what runs, not what is explained. */
-const code = (f: string) =>
-  read(f)
-    .replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ""))
-    .replace(/(^|[^:"'`\\])\/\/.*$/gm, "$1");
+/**
+ * `text` with its comments blanked (newlines kept), so a rule reads what runs, not what is explained. The comments are
+ * the ones TypeScript's parser finds, so a `//` or `/*` inside a string, a template or a regex stays code.
+ */
+function stripComments(text: string, tsx = true): string {
+  const file = ts.createSourceFile("x", text, ts.ScriptTarget.Latest, false, tsx ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  const comments = new Map<number, number>();
+  const visit = (node: ts.Node) => {
+    for (const r of ts.getLeadingCommentRanges(text, node.pos) ?? []) comments.set(r.pos, r.end);
+    for (const r of ts.getTrailingCommentRanges(text, node.end) ?? []) comments.set(r.pos, r.end);
+    for (const child of node.getChildren(file)) visit(child);
+  };
+  visit(file);
+  let out = text;
+  for (const [start, end] of comments) out = out.slice(0, start) + out.slice(start, end).replace(/[^\n]/g, " ") + out.slice(end);
+  return out;
+}
+
+/** A source file's code with its comments blanked: see stripComments. */
+const code = (f: string) => stripComments(read(f), f.endsWith(".tsx"));
+
+// Audit pack-argus-sightline-d510a5b55f: a regex stripper took the `//` in "a//b" for a comment and blanked the rest of
+// the line, so a rule could miss code after it.
+describe("stripComments (what the rules below read)", () => {
+  it("blanks line and block comments and keeps the lines", () => {
+    expect(stripComments("a(); // Math.sin\n/* Math.cos\n */ b();")).toBe("a();            \n           \n    b();");
+  });
+
+  it("keeps a `//` or `/*` inside a string, a template, a regex or JSX text as code", () => {
+    for (const src of [
+      'const u = "a//b"; Math.sin(1);',
+      "const u = 'http://x/*'; Math.sin(1);",
+      "const u = `a//${b}/*c`; Math.sin(1);",
+      "const r = /\\/\\//; Math.sin(1);",
+      "const e = <a>see http://x</a>; Math.sin(1);",
+    ]) {
+      expect(stripComments(src), src).toBe(src);
+    }
+  });
+});
 
 describe("the server is the authority (#36): no processing, datum logic or file paths in the UI", () => {
   it("does geodesy (trig) only in geo.ts, the approximate measures while drawing", () => {

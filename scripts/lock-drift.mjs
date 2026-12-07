@@ -7,7 +7,7 @@
 // every transitive version. A real bump moves a handful of entries (maplibre-gl 5 → 6 moved 15); a regenerated
 // lock moves hundreds. So: compare with the base branch's lock and fail above --max.
 //
-//   node scripts/lock-drift.mjs [base-ref] [--max N]     (default origin/dev, 60)
+//   node scripts/lock-drift.mjs [base-ref] [--max N | --max=N]     (default origin/dev, 60)
 //
 // A deliberate large move (a framework major, a planned re-seed) sets LOCK_CHURN_OK=1; CI sets it from the PR's
 // `deps:lock` label.
@@ -37,16 +37,22 @@ export function lockChurn(base, head) {
 }
 
 /**
- * `[base-ref] [--max N]` as `{ref, max}`. A `--max` with no value, or one that isn't a whole number of entries,
- * throws: read as NaN, every `total > max` would be false and the gate would pass anything.
+ * `[base-ref] [--max N | --max=N]` as `{ref, max}`. A `--max` with no value, or one that isn't a whole number of
+ * entries, throws: read as NaN, every `total > max` would be false and the gate would pass anything. So does any other
+ * option: dropped unread, a misspelt `--max` would leave the looser default in force.
  */
 export function parseArgs(argv) {
-  const maxAt = argv.indexOf("--max");
-  const raw = maxAt >= 0 ? argv[maxAt + 1] : "60";
+  let raw = "60";
+  let ref;
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === "--max") raw = argv[++i];
+    else if (a.startsWith("--max=")) raw = a.slice("--max=".length);
+    else if (a.startsWith("-")) throw new Error(`unknown option ${JSON.stringify(a)}`);
+    else ref ??= a;
+  }
   if (!/^\d+$/.test(raw ?? "")) throw new Error(`--max needs a whole number of entries, got ${raw === undefined ? "nothing" : JSON.stringify(raw)}`);
-  // Only `--max`'s own value is skipped: with no `--max`, index 0 is the base ref, not a value.
-  const ref = argv.find((a, i) => !a.startsWith("--") && (maxAt < 0 || i !== maxAt + 1)) ?? "origin/dev";
-  return { ref, max: Number(raw) };
+  return { ref: ref ?? "origin/dev", max: Number(raw) };
 }
 
 function main(argv) {
@@ -54,7 +60,7 @@ function main(argv) {
   try {
     ({ ref, max } = parseArgs(argv));
   } catch (e) {
-    console.error(`lock-drift: ${e.message}\nusage: node scripts/lock-drift.mjs [base-ref] [--max N]`);
+    console.error(`lock-drift: ${e.message}\nusage: node scripts/lock-drift.mjs [base-ref] [--max N | --max=N]`);
     process.exit(2);
   }
   const root = fileURLToPath(new URL("..", import.meta.url));
