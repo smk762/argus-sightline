@@ -45,6 +45,35 @@ function dataInPaths(value: unknown): string[] {
   return strings(value).flatMap((s) => s.match(/\/data\/in\/[^\s"'=,;]+/g) ?? []);
 }
 
+/** A data file's extension: a token ending in one names a file, wherever it sits. */
+const FILE_EXT = /\.(?:laz|las|copc|tiff?|vrt|geojson|json|gpkg|shp|csv|txt|xyz|ply|e57|dxf|kml|zip)$/i;
+
+/** The words of every string in `value`, split where a command line or a `--flag=value` would split them. */
+function tokens(value: unknown): string[] {
+  return strings(value).flatMap((s) => s.split(/[\s"'=,;()]+/)).filter(Boolean);
+}
+
+/**
+ * The file references in `value` (a sidecar) that aren't where job `job` may read or write: a `/data/in/` file
+ * outside the allowlist, any other absolute path but the job's own directory, survey's temp files or a GDAL
+ * `/vsi` name, and any relative path to a file (`in/client/a.laz`, `./a.laz`), which could reach the data root
+ * from a working directory this can't see. Fails closed: an unrecognised path is a stray, not a pass.
+ */
+function strayPaths(value: unknown, job: string): string[] {
+  return tokens(value).filter((t) => {
+    if (t.startsWith("/data/in/")) return !isPublic(t.slice("/data/in/".length));
+    if (t.startsWith("/")) return !(t === "/" || t === `/data/jobs/${job}` || t.startsWith(`/data/jobs/${job}/`) || t.startsWith("/tmp/argus-survey-") || t.startsWith("/vsi"));
+    return t.startsWith("./") || t.startsWith("../") || (t.includes("/") && FILE_EXT.test(t));
+  });
+}
+
+/** The file references in a step's request (input names, or `/data/in/` paths) that aren't allowlisted. */
+function strayRequestFiles(body: unknown): string[] {
+  return tokens(body).filter(
+    (t) => (t.includes("/") || FILE_EXT.test(t)) && !isPublic(t.startsWith("/data/in/") ? t.slice("/data/in/".length) : t),
+  );
+}
+
 /** Every string in `value`, however deep. */
 function strings(value: unknown): string[] {
   if (typeof value === "string") return [value];
@@ -63,6 +92,24 @@ describe("the provenance checks themselves", () => {
     for (const rel of ["usgs-3dep/constructor", "usgs-3dep/toString", "usgs-3dep/__proto__", "constructor/name", "__proto__/site.laz"]) {
       expect(isPublic(rel), rel).toBe(false);
     }
+  });
+
+  // Audit packs pack-argus-sightline-432b113fc9 and pack-argus-sightline-a065fccaca: a request naming a bare file,
+  // or a command line reaching the data root by a relative path, passed.
+  it("count any file a request names, with or without a slash", () => {
+    expect(strayRequestFiles({ inputs: ["usgs-3dep/site.laz"], polygon: "usgs-3dep/pile.geojson", t_srs: "EPSG:6340+5703" })).toEqual([]);
+    expect(strayRequestFiles({ file: "client_site.laz", inputs: ["client/a.laz"], cmd: "x /data/in/client/b.laz" })).toEqual([
+      "client_site.laz",
+      "client/a.laz",
+      "/data/in/client/b.laz",
+    ]);
+  });
+
+  it("fail a sidecar path outside the job, temp and public input locations, or relative to an unseen directory", () => {
+    const ok = { commands: ["pdal translate /data/in/usgs-3dep/site.laz /data/jobs/j/points.copc.laz readers.las", "gdal_translate /vsistdout/ /tmp/argus-survey-x/c.tif dtm.tif"], unit: "pts/m²" };
+    expect(strayPaths(ok, "j")).toEqual([]);
+    const bad = ["cd /data && pdal translate in/client/a.laz out.laz", "pdal translate ./in/client/a.laz o.laz", "x data/in/c/d.tif", "cd /data/in/client", "y /home/me/site.laz", "z /data/jobs/other/a.tif"];
+    expect(strayPaths({ commands: bad }, "j")).toEqual(["/data", "in/client/a.laz", "./in/client/a.laz", "data/in/c/d.tif", "/data/in/client", "/home/me/site.laz", "/data/jobs/other/a.tif"]);
   });
 
   it("find input paths inside command lines and joined flags, not only whole strings", () => {
@@ -92,7 +139,7 @@ describe("the tape's provenance", () => {
 
   it("sent only public inputs in each step's request", () => {
     for (const run of tape.runs) {
-      for (const s of strings(run.body).filter((s) => s.includes("/"))) expect(isPublic(s), `${run.step}: ${s}`).toBe(true);
+      expect(strayRequestFiles(run.body), run.step).toEqual([]);
     }
   });
 
@@ -103,6 +150,7 @@ describe("the tape's provenance", () => {
       expect(path.startsWith("/data/in/"), path).toBe(true);
       expect(isPublic(path.slice("/data/in/".length)), path).toBe(true);
     }
+    expect(strayPaths(job, tape.job)).toEqual([]);
   });
 
   it("fetched the point cloud from the dataset's public source, at the tile the Makefile names", () => {
