@@ -20,5 +20,10 @@ describe("the hosted demo's CSP (scripts/csp.mjs)", () => {
     expect(headers()).toContain("frame-ancestors 'none'");
     expect(() => sameOriginTape("https://example.com/tape")).toThrow();
     expect(sameOriginTape(undefined)).toBe("/data-tape");
+    expect(sameOriginTape("/recordings/tape")).toBe("/recordings/tape");
+    // Audit pack-argus-sightline-49118de04e: a browser reads a backslash as a slash, so these leave the site.
+    for (const url of ["/\\evil.example/tape", "\\\\evil.example", "\\/evil.example", "//evil.example", "HTTPS://evil.example"]) {
+      expect(() => sameOriginTape(url), url).toThrow();
+    }
   });
 });
