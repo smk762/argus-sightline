@@ -12,7 +12,7 @@ Sightline's records build on these:
 - [cortex ADR-0006](https://github.com/smk762/argus-cortex/blob/dev/docs/adr/0006-ci-through-argus-ci-reusable-workflows-pinned-at-v1.md):
   CI through argus-ci's reusable workflows, pinned at `@v1`.
 - [cortex ADR-0009](https://github.com/smk762/argus-cortex/blob/dev/docs/adr/0009-containers-read-a-root-owned-group-readable-suite-file.md):
-  containers read the suite file from a directory mount (the survey service in `compose.yaml`).
+  containers read the suite file from a directory mount. Survey reads no suite setting, so `compose.yaml` mounts none.
 - [argus-ci ADR-0007](https://github.com/smk762/argus-ci/blob/dev/docs/adr/0007-demos-deploy-through-pages-deploy-production-from-release-tags.md):
   hosted demos deploy through `pages-deploy`, production from release tags (`.github/workflows/pages.yml`).
 

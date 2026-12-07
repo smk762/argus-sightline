@@ -53,13 +53,8 @@ services:
         read_only: true
         bind: {create_host_path: false}
       - {type: bind, source: "${SURVEY_JOBS_HOST:-./data/jobs}", target: /data/jobs, bind: {create_host_path: false}}
-      # The suite file (argus-cortex ADR-0009): /etc/argus/suite.env on the host, root:argus (gid 8120), mode 640.
-      # The directory, not the file, so a rotated file reaches the running container. Short syntax on purpose: a
-      # host without the directory gets an empty one and survey starts with no suite settings.
-      # `python -m argus_cortex.settings --container` prints the host steps.
-      - /etc/argus:/etc/argus:ro
-    group_add:
-      - "8120"  # argus_cortex.settings.SUITE_GID: reads the group-readable suite file as the non-root user above
+      # No suite file (/etc/argus): survey reads no suite setting (no peer, GPU broker or store), and the file holds
+      # other services' credentials. Mount it by argus-cortex ADR-0009 once survey needs one.
     ports:
       - ${SURVEY_BIND:-127.0.0.1}:${SURVEY_PORT:-8107}:8107
     restart: unless-stopped
