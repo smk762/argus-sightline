@@ -24,8 +24,9 @@
 //
 //   node scripts/csp.mjs [outDir]   (run by `npm run build:pages`)
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const INLINE_SCRIPT = /<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
 
@@ -110,7 +111,9 @@ function htmlFiles(dir, tapeDir) {
     .filter((f) => !relative(dir, f).startsWith(tapeDir + sep));
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// Run only when node was asked to run this file. Real paths on both sides: import.meta.url has symlinks resolved
+// and argv[1] does not, so through a symlinked checkout a plain compare skips main() and exits 0, a silent pass.
+if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) {
   const out = process.argv[2] ?? "out";
   if (process.env.NEXT_PUBLIC_SIGHTLINE_STATIC !== "1" && process.env.SIGHTLINE_STATIC !== "1") {
     console.log("csp: skipped (not the static demo build)");

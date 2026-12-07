@@ -8,7 +8,7 @@
 //
 //   node scripts/check-static.mjs [outDir]   (run by `npm run build:pages`)
 // Adapted from argus-cull's.
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -29,7 +29,8 @@ export function tapeProblems(out, tapeDir) {
     }
   };
   const tape = read("tape.json");
-  if (!tape) return problems;
+  // Valid JSON that isn't an object (`null`, `0`, `[]`) is a broken tape too, not a clean one with nothing to check.
+  if (typeof tape !== "object" || tape === null || Array.isArray(tape)) return problems.length ? problems : ["tape.json is not an object"];
   const need = (rel) => {
     const there = existsSync(join(out, tapeDir, rel));
     if (!there) problems.push(`tape file missing: ${rel}`);
@@ -91,4 +92,6 @@ function main() {
   console.log(`check-static: ${files.length} files, pure static, CSP on every page, tape in ${tapeDir}/`);
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main();
+// Run only when node was asked to run this file. Real paths on both sides: import.meta.url has symlinks resolved
+// and argv[1] does not, so through a symlinked checkout a plain compare skips main() and exits 0, a silent pass.
+if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) main();

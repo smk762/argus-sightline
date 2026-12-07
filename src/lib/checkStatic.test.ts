@@ -60,6 +60,12 @@ describe("tapeProblems", () => {
     expect(tapeProblems(out, TAPE)).toEqual([expect.stringMatching(/^tape\.json is not valid JSON/)]);
   });
 
+  // Audit pack-argus-sightline-6ac413d0bf: valid JSON that isn't an object (`null`) returned no problems at all.
+  it.each(["null", "0", "false", '""', "[]"])("reports a tape.json of %s as not an object", (body) => {
+    exportWithTape(body);
+    expect(tapeProblems(out, TAPE)).toEqual(["tape.json is not an object"]);
+  });
+
   it("reports a missing tape", () => {
     exportWithTape();
     rmSync(join(out, TAPE, "tape.json"));
