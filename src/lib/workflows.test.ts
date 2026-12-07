@@ -102,4 +102,16 @@ describe(".github", () => {
     expect(group).toContain("github.event.workflow_run.head_branch");
     expect(pages).toMatch(/^\s+cancel-in-progress:\s*\$\{\{\s*!startsWith\(github\.ref, 'refs\/tags\/'\)\s*\}\}$/m);
   });
+
+  // Audit pack-argus-sightline-eef573b160: a v* tag deployed to production after npm test alone, without CI's checks.
+  it("the Pages deploy sends a release tag to production only once CI has passed on the tagged commit", () => {
+    const pages = read(".github/workflows/pages.yml");
+    expect(pages).toMatch(/^ {2}actions: read\b/m);
+    const steps = pages.split(/\n(?= {6}- )/);
+    const gate = steps.findIndex((s) => /startsWith\(github\.ref, 'refs\/tags\/'\)/.test(s) && /gh run list[^\n]*--workflow CI[^\n]*--commit "\$SHA"/.test(s));
+    expect(gate).toBeGreaterThan(-1);
+    expect(steps[gate]).toMatch(/\.conclusion == "success"/);
+    const deploy = steps.findIndex((s) => /step: deploy/.test(s));
+    expect(gate).toBeLessThan(deploy);
+  });
 });
