@@ -40,7 +40,8 @@ services:
     environment:
       HOME: /tmp
       ARGUS_PEER: survey  # the argus.peer label above, repeated so /health can report it
-      # A local demo is about running steps; set 0 for a browse-only deployment.
+      # A local demo is about running steps; set 0 for a browse-only deployment. The API has no authentication,
+      # so with this at 1 keep SURVEY_BIND on loopback (the default): a wider bind lets the network run steps.
       SURVEY_ALLOW_PROCESS: ${SURVEY_ALLOW_PROCESS:-1}
       # The browser calls survey directly (CORS). survey's default origin is localhost:3000, which argus-studio
       # and argus-cull often hold, so this UI runs on 3107 and names that origin here.
