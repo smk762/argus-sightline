@@ -28,7 +28,8 @@ const tape = parseTape(readJson("public/data-tape/tape.json"));
 const job = readJson(`public/data-tape/jobs/${tape.job}/job.json`);
 const makefile = read("Makefile");
 const provenance = read(`public/data-tape/${tape.provenance ?? "PROVENANCE.md"}`);
-const makeVar = (name: string) => new RegExp(`^${name} = (.+)$`, "m").exec(makefile)?.[1].trim() ?? "";
+const makeVar = (name: string) =>
+  makefile.split("\n").find((l) => l.startsWith(`${name} = `))?.slice(name.length + 3).trim() ?? "";
 
 /** Whether `rel` (`<dataset>/<file>`) is a file of an allowlisted public dataset. */
 function isPublic(rel: string): boolean {
