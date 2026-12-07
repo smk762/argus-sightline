@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 export const defaultOut = (moduleUrl = import.meta.url) => fileURLToPath(new URL("../out", moduleUrl));
 
 const TYPES = {
-  ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml",
+  ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml",
   ".png": "image/png", ".ico": "image/x-icon", ".wasm": "application/wasm", ".woff2": "font/woff2", ".txt": "text/plain",
   ".webmanifest": "application/manifest+json", ".md": "text/markdown",
 };
