@@ -13,6 +13,17 @@ describe("the hosted demo's CSP (scripts/csp.mjs)", () => {
     expect(() => withCsp(out)).toThrow();
   });
 
+  // Audit pack-argus-sightline-c181de1853: `\bsrc=` matched inside `data-src=`, so such a script went unhashed and blocked.
+  it("hashes an inline script whose other attributes end in src, and only a real src makes a script external", () => {
+    const [inline] = inlineScriptHashes("<script>b()</script>");
+    for (const tag of ['<script data-src="/x.js">', "<script id=a data-x-src='y'>"]) {
+      expect(inlineScriptHashes(`${tag}b()</script>`), tag).toEqual([inline]);
+    }
+    for (const tag of ['<script src="/x.js">', '<script defer src="/x.js">', '<script type="module" src = "/x.js">', "<script\nsrc=/x.js>"]) {
+      expect(inlineScriptHashes(`${tag}b()</script>`), tag).toEqual([]);
+    }
+  });
+
   it("names no other origin but the analytics script's and sandboxes the recorded files", () => {
     // The one other origin: the Cloudflare Web Analytics script the zone adds at the edge.
     expect(policy([]).replaceAll("https://static.cloudflareinsights.com", "")).not.toMatch(/https?:/);

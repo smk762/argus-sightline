@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -83,6 +83,13 @@ describe("pageProblems", () => {
     expect(page("docs/survey/runbook.html", '<a href="http://localhost:8107/x">')).toHaveLength(1);
   });
 
+  // Audit pack-argus-sightline-e1aca8cabd: only href="…" counted, so href='…' or a bare href=… slipped through.
+  it("catches a docs link to the API's port however the attribute is quoted", () => {
+    for (const a of ["<a href='http://localhost:8107/x'>", "<a href=http://localhost:8107/x>", '<img SRC = "http://h:8107/i.png">']) {
+      expect(page("docs/survey/runbook.html", a), a).toHaveLength(1);
+    }
+  });
+
   // Audit pack-argus-sightline-e110ba6b5a: out/docs.html and out/docs-foo/ matched the out/docs prefix.
   it("holds a sibling of the docs directory to the strict check", () => {
     for (const rel of ["docs.html", "docs-foo/index.html", "index.html"]) {
@@ -120,5 +127,25 @@ describe("check-static (the CLI)", () => {
     const { code, stderr } = run();
     expect(code).toBe(1);
     expect(stderr).toContain(`${join(out, "docs.html")} references a live argus-survey API`);
+  });
+
+  // Audit pack-argus-sightline-d4a4630922: the walk kept only regular files, so a linked page or directory skipped every
+  // check while the host still served it.
+  it("fails an export that holds a symbolic link, to a page or a directory", () => {
+    exportWithTape();
+    for (const f of ["_headers", "maplibre-gl-worker.mjs", "laz-perf.wasm"]) put(f, "");
+    put("jobs/j/index.html", CSP);
+    const outside = mkdtempSync(join(tmpdir(), "check-static-outside-"));
+    try {
+      writeFileSync(join(outside, "page.html"), '<script>fetch("http://localhost:8107/x")</script>');
+      symlinkSync(join(outside, "page.html"), join(out, "linked.html"));
+      symlinkSync(outside, join(out, "linked-dir"));
+      const { code, stderr } = run();
+      expect(code).toBe(1);
+      expect(stderr).toContain(`${join(out, "linked.html")} is a symbolic link`);
+      expect(stderr).toContain(`${join(out, "linked-dir")} is a symbolic link`);
+    } finally {
+      rmSync(outside, { recursive: true, force: true });
+    }
   });
 });

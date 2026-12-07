@@ -1,6 +1,7 @@
 // Post-build check for the hosted demo (`make pages`): the export is pure static files.
 //
 //   - no route handler was exported and no page points at an argus-survey API (:8107)
+//   - nothing in it is a symbolic link, which the host would follow past these checks
 //   - every page carries the hash-based CSP <meta>, and _headers is there for the host
 //   - the files the browser loads by URL are there: MapLibre's worker and laz-perf's WebAssembly
 //   - the tape is in the export, with every file it names (map views, products), and no file is over
@@ -62,9 +63,21 @@ export function pageProblems(out, file, html) {
   const problems = [];
   if (!html.includes('http-equiv="Content-Security-Policy"')) problems.push(`${file} has no CSP <meta>`);
   const inDocs = relative(out, file).startsWith("docs" + sep);
-  const port = inDocs ? /(?:href|src)="[^"]*:8107/ : /:8107|localhost/;
+  // Any quoting: href="…", href='…' or a bare href=… all link.
+  const port = inDocs ? /(?:href|src)\s*=\s*["']?[^"'\s>]*:8107/i : /:8107|localhost/;
   if (port.test(html)) problems.push(`${file} references a live argus-survey API`);
   return problems;
+}
+
+/**
+ * Every entry under `out`, as `{files, links}`: the regular files, and the symbolic links. A link is a problem in
+ * itself. The host follows it, but a check that walks real files never sees what it serves: a linked page would
+ * skip the CSP check, a linked file the size limit.
+ */
+export function exportEntries(out) {
+  const entries = readdirSync(out, { withFileTypes: true, recursive: true });
+  const path = (e) => join(e.parentPath, e.name);
+  return { files: entries.filter((e) => e.isFile()).map(path), links: entries.filter((e) => e.isSymbolicLink()).map(path) };
 }
 
 function main() {
@@ -73,10 +86,11 @@ function main() {
   const MAX_FILE = 25 * 1024 * 1024;
   const MAX_FILES = 20000;
   const problems = [];
-  const files = readdirSync(out, { withFileTypes: true, recursive: true }).filter((e) => e.isFile()).map((e) => join(e.parentPath, e.name));
+  const { files, links } = exportEntries(out);
   const inTape = (f) => relative(out, f).startsWith(tapeDir + sep);
   const pages = files.filter((f) => f.endsWith(".html") && !inTape(f));
 
+  for (const f of links) problems.push(`${f} is a symbolic link: the host follows it, so these checks can't vouch for what it serves`);
   if (files.length > MAX_FILES) problems.push(`${files.length} files: more than the host's ${MAX_FILES}`);
   for (const f of files) if (statSync(f).size > MAX_FILE) problems.push(`${f} is over 25 MiB`);
   if (existsSync(join(out, "api"))) problems.push("out/api exists: an API route was exported");

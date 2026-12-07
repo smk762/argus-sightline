@@ -70,7 +70,9 @@ export async function serveOut(dir) {
     try {
       let path;
       try {
-        path = decodeURIComponent(new URL(req.url, "http://x").pathname);
+        // Only the path: as a URL, `//data.bin` (or `/\data.bin`, read the same way) names a host `data.bin` and the
+        // path `/`, so the home page would be served for it.
+        path = decodeURIComponent(new URL(req.url.replace(/^[/\\]+/, "/"), "http://x").pathname);
       } catch {
         return res.writeHead(400).end();
       }
