@@ -26,7 +26,10 @@ jobs:
           head=$(gh api repos/smk762/argus-survey/commits/dev --jq .sha)
           echo "pinned ${pinned}, survey dev ${head}"
           title="Sync to argus-survey dev (pin is behind)"
-          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"${title}\"" --json number --jq '.[0].number // empty')
+          # Search narrows by words, not the whole title, so keep only an issue titled exactly this: editing the first
+          # hit could overwrite the body of someone's own issue about a survey sync.
+          existing=$(TITLE="$title" gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"${title}\"" \
+            --limit 100 --json number,title --jq '[.[] | select(.title == env.TITLE)][0].number // empty')
           if [ "$pinned" = "$head" ]; then
             # Caught up: close the issue a previous run opened, so it doesn't sit there saying the pin is behind.
             if [ -n "$existing" ]; then
