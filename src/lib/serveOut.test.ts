@@ -1,10 +1,10 @@
 import { request } from "node:http";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import type { Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { byteRange, defaultOut, serveOut } from "../../scripts/serve-out.mjs";
+import { byteRange, defaultOut, readRange, serveOut } from "../../scripts/serve-out.mjs";
 
 // The static server scripts/demo-e2e.mjs drives the hosted demo against (out/ with HTTP range support).
 let dir: string;
@@ -32,11 +32,14 @@ beforeAll(async () => {
   writeFileSync(join(dir, "out", "index.html"), "home");
   writeFileSync(join(dir, "out", "data.bin"), "0123456789");
   writeFileSync(join(dir, "out-old", "secret"), "outside");
+  writeFileSync(join(dir, "out", "locked.bin"), "x");
+  chmodSync(join(dir, "out", "locked.bin"), 0o000);
   ({ server, base } = await serveOut(join(dir, "out")));
 });
 
 afterAll(() => {
   server.close();
+  chmodSync(join(dir, "out", "locked.bin"), 0o600);
   rmSync(dir, { recursive: true, force: true });
 });
 
@@ -71,6 +74,24 @@ describe("serveOut", () => {
     const past = await get("/data.bin", { range: "bytes=10-" });
     expect(past.status).toBe(416);
     expect(past.headers["content-range"]).toBe("bytes */10");
+  });
+});
+
+// Audit pack-argus-sightline-5073aff65c: a failed read sent its error message, host path included, to the client.
+// Root reads a mode-000 file anyway, so there is nothing to fail there.
+it.skipIf(process.getuid?.() === 0)("answers a file it can't read with a bare 500, naming no host path", async () => {
+  const res = await get("/locked.bin");
+  expect(res.status).toBe(500);
+  expect(res.body).toBe("Internal Server Error");
+  expect(res.body).not.toContain(dir);
+});
+
+// Audit pack-argus-sightline-35ce8ccaff: every range request read the whole file first.
+describe("readRange", () => {
+  it("reads only the bytes asked for, and no more than the file holds", async () => {
+    const file = join(dir, "out", "data.bin");
+    expect((await readRange(file, 2, 4)).toString()).toBe("234");
+    expect((await readRange(file, 8, 20)).toString()).toBe("89");
   });
 });
 
