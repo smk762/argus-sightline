@@ -1,7 +1,7 @@
 // A static server for the hosted demo's export (out/), as the static host serves it: trailing-slash pages, a
 // 404 page, and HTTP Range, which the 3D view needs (copc.js reads the COPC by range). Used by demo-e2e.mjs.
 import { createServer } from "node:http";
-import { readFile, stat } from "node:fs/promises";
+import { open, readFile, stat } from "node:fs/promises";
 import { extname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -28,6 +28,18 @@ export function byteRange(header, length) {
   const start = Number(m[1]);
   const end = m[2] === "" ? length - 1 : Math.min(Number(m[2]), length - 1);
   return start >= length || start > end ? "unsatisfiable" : { start, end };
+}
+
+/** Bytes `start` to `end` (inclusive) of `file`, read on their own: copc.js reads a large COPC in many small ranges. */
+export async function readRange(file, start, end) {
+  const handle = await open(file);
+  try {
+    const buf = Buffer.alloc(end - start + 1);
+    const { bytesRead } = await handle.read(buf, 0, buf.length, start);
+    return buf.subarray(0, bytesRead);
+  } finally {
+    await handle.close();
+  }
 }
 
 /** `path` under `root`, or null when it leaves it (compared by path segment, so `/x/out-old` is not in `/x/out`). */
@@ -70,20 +82,22 @@ export async function serveOut(dir) {
         found = await lookup(join(root, "404.html"));
         if (!found) return res.end("Not found");
       }
-      const body = await readFile(found);
+      const { size } = await stat(found);
+      const range = res.statusCode === 200 ? byteRange(req.headers.range, size) : null;
+      if (range === "unsatisfiable") return res.writeHead(416, { "Content-Range": `bytes */${size}`, "Accept-Ranges": "bytes" }).end();
+      // Read before the first header, so a file that can't be read is a 500, not a half-sent 200.
+      const body = range ? await readRange(found, range.start, range.end) : await readFile(found);
       res.setHeader("Content-Type", TYPES[extname(found)] ?? "application/octet-stream");
       res.setHeader("Accept-Ranges", "bytes");
-      const range = res.statusCode === 200 ? byteRange(req.headers.range, body.length) : null;
-      if (range === "unsatisfiable") return res.writeHead(416, { "Content-Range": `bytes */${body.length}` }).end();
       if (range) {
-        const { start, end } = range;
-        res.writeHead(206, { "Content-Range": `bytes ${start}-${end}/${body.length}`, "Content-Length": end - start + 1 });
-        return res.end(body.subarray(start, end + 1));
+        res.writeHead(206, { "Content-Range": `bytes ${range.start}-${range.end}/${size}`, "Content-Length": body.length });
       }
       res.end(body);
     } catch (e) {
-      if (!res.headersSent) res.writeHead(500);
-      res.end(String(e?.message ?? e));
+      // The error names host paths: log it here, and tell the client only that it failed.
+      console.error(`serve-out: ${req.url}: ${e?.message ?? e}`);
+      if (!res.headersSent) res.writeHead(500, { "Content-Type": "text/plain" });
+      res.end("Internal Server Error");
     }
   });
   await new Promise((ok) => server.listen(0, "127.0.0.1", ok));

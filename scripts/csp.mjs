@@ -39,10 +39,21 @@ export function inlineScriptHashes(html) {
   return [...hashes];
 }
 
-/** @param {string | undefined} url @returns {string} The tape URL, which must be a same-origin path. */
+/**
+ * @param {string | undefined} url @returns {string} The tape URL, which must be a same-origin path. Judged as a browser
+ * resolves it, and any backslash refused: a browser reads `/\evil.example` as `//evil.example`, another origin.
+ */
 export function sameOriginTape(url) {
-  if (url && /^[a-z][a-z0-9+.-]*:|^\/\//i.test(url)) throw new Error(`csp: NEXT_PUBLIC_SIGHTLINE_TAPE_URL must be a path on this site, not ${url}`);
-  return url || "/data-tape";
+  if (!url) return "/data-tape";
+  const site = "https://site.invalid";
+  let sameOrigin = false;
+  try {
+    sameOrigin = new URL(url, site).origin === site;
+  } catch {
+    // Not a URL a browser could fetch: refused below.
+  }
+  if (!sameOrigin || /\\/.test(url)) throw new Error(`csp: NEXT_PUBLIC_SIGHTLINE_TAPE_URL must be a path on this site, not ${url}`);
+  return url;
 }
 
 // Cloudflare Web Analytics is on for the zone: Cloudflare adds its beacon tag at the edge, and the
