@@ -94,17 +94,17 @@ const record = {
 };
 if (j2.package_version !== record.survey.version) throw new Error("the two epochs were processed by different survey versions");
 
-await writeFile(join(root, "schema", "demo-record.json"), `${JSON.stringify(record, null, 2)}\n`);
-
-const pinsPath = join(root, "schema", "pins.json");
-const pins = JSON.parse(await readFile(pinsPath, "utf8"));
-pins.survey.version = record.survey.version;
-await writeFile(pinsPath, `${JSON.stringify(pins, null, 2)}\n`);
-
+// Every check before the first write: the record, the pin's version and the README table change together or not at all.
 const readmePath = join(root, "README.md");
 const readme = await readFile(readmePath, "utf8");
 const [before, rest] = readme.split(DEMO_START);
 if (rest === undefined || !rest.includes(DEMO_END)) throw new Error(`README.md lacks the ${DEMO_START} … ${DEMO_END} markers`);
+const pinsPath = join(root, "schema", "pins.json");
+const pins = JSON.parse(await readFile(pinsPath, "utf8"));
+pins.survey.version = record.survey.version;
+
+await writeFile(join(root, "schema", "demo-record.json"), `${JSON.stringify(record, null, 2)}\n`);
+await writeFile(pinsPath, `${JSON.stringify(pins, null, 2)}\n`);
 await writeFile(readmePath, before + demoTable(record) + rest.slice(rest.indexOf(DEMO_END) + DEMO_END.length));
 
 console.log(`Recorded against argus-survey ${record.survey.version} @ ${commit.slice(0, 7)}.`);
