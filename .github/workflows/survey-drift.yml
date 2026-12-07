@@ -25,9 +25,16 @@ jobs:
           pinned=$(jq -r .survey.tag schema/pins.json)
           head=$(gh api repos/smk762/argus-survey/commits/dev --jq .sha)
           echo "pinned ${pinned}, survey dev ${head}"
-          if [ "$pinned" = "$head" ]; then exit 0; fi
-
           title="Sync to argus-survey dev (pin is behind)"
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"${title}\"" --json number --jq '.[0].number // empty')
+          if [ "$pinned" = "$head" ]; then
+            # Caught up: close the issue a previous run opened, so it doesn't sit there saying the pin is behind.
+            if [ -n "$existing" ]; then
+              gh issue close "$existing" --repo "$GITHUB_REPOSITORY" --comment "The pin is at argus-survey dev (\`${head}\`) again."
+            fi
+            exit 0
+          fi
+
           body=$(cat <<BODY
           argus-survey \`dev\` is at \`${head}\`; this repo is synced to \`${pinned}\`.
           Changes: https://github.com/smk762/argus-survey/compare/${pinned}...${head}
@@ -40,10 +47,9 @@ jobs:
           4. \`make demo-record SURVEY_SRC=<clone>\` (writes the README table, \`schema/demo-record.json\` and the pin's version).
           5. \`make check\` must pass.
 
-          Opened by .github/workflows/survey-drift.yml; it updates this issue while the pin stays behind.
+          Opened by .github/workflows/survey-drift.yml; it updates this issue while the pin stays behind and closes it once the pin catches up.
           BODY
           )
-          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"${title}\"" --json number --jq '.[0].number // empty')
           if [ -n "$existing" ]; then
             gh issue edit "$existing" --repo "$GITHUB_REPOSITORY" --body "$body"
           else
