@@ -55,11 +55,64 @@ describe("geo.ts", () => {
   });
 });
 
+const KEY_LISTENER = /\b(?:window|document)\.addEventListener\(\s*["']key(?:down|up|press)["']\s*,\s*/g;
+const IDENT = String.raw`[A-Za-z_$][\w$]*`;
+
+/**
+ * Each page-wide key listener in `src` as its event parameter and the handler's code from its opening brace on, for
+ * an inline arrow or function or a handler named there and declared in the same file. A handler this can't find is
+ * `null`, which fails the rule rather than skipping it.
+ */
+function keyHandlers(src: string): ({ param: string; body: string } | null)[] {
+  const fn = (re: RegExp, at = 0) => {
+    const m = re.exec(src.slice(at));
+    return m ? { param: m[1], body: src.slice(at + m.index + m[0].length) } : null;
+  };
+  return [...src.matchAll(KEY_LISTENER)].map((reg) => {
+    const at = reg.index + reg[0].length;
+    const inline = fn(new RegExp(String.raw`^(?:\(\s*(${IDENT})[^)]*\)|(${IDENT}))\s*=>\s*\{|^function\s*\(\s*(${IDENT})[^)]*\)\s*\{`), at);
+    if (inline) return inline.param ? inline : null;
+    const name = new RegExp(`^${IDENT}`).exec(src.slice(at))?.[0];
+    if (!name) return null;
+    return (
+      fn(new RegExp(String.raw`\b(?:const|let)\s+${name}\s*=\s*\(\s*(${IDENT})[^)]*\)\s*=>\s*\{`)) ??
+      fn(new RegExp(String.raw`\bfunction\s+${name}\s*\(\s*(${IDENT})[^)]*\)\s*\{`))
+    );
+  });
+}
+
+/** Whether a handler's first statement returns early on an editable target. */
+const guardsFirst = (h: { param: string; body: string } | null) =>
+  !!h && h.body.trimStart().startsWith(`if (isEditable(${h.param}.target)) return;`);
+
+// Audit pack-argus-sightline-883adf9b24: the guard used to count anywhere in the file, even outside the handler.
 describe("map shortcuts", () => {
-  it("skip editable targets wherever a page-wide keydown listener is added", () => {
-    const listeners = sources("src").filter((f) => /\b(window|document)\.addEventListener\(\s*["']key(down|up|press)["']/.test(read(f)));
+  it("skip editable targets first, in every page-wide key listener", () => {
+    const listeners = sources("src").filter((f) => new RegExp(KEY_LISTENER.source).test(read(f)));
     expect(listeners.length).toBeGreaterThan(0);
-    for (const f of listeners) expect(read(f), f).toMatch(/if \(isEditable\(e\.target\)\) return;/);
+    for (const f of listeners) {
+      const handlers = keyHandlers(code(f));
+      expect(handlers.length, f).toBeGreaterThan(0);
+      for (const h of handlers) expect(guardsFirst(h), `${f}: ${h?.body.slice(0, 80) ?? "handler not found"}`).toBe(true);
+    }
+  });
+
+  it("finds the guard only as the handler's first statement", () => {
+    const ok = [
+      `const onKey = (e: KeyboardEvent) => {\n  if (isEditable(e.target)) return;\n  go(); };\nwindow.addEventListener("keydown", onKey);`,
+      `document.addEventListener("keyup", (ev) => {\n if (isEditable(ev.target)) return; go(); });`,
+      `function onKey(e) { if (isEditable(e.target)) return; go(); }\nwindow.addEventListener('keydown', onKey);`,
+    ];
+    const bad = [
+      // The guard elsewhere in the file.
+      `function other(e) { if (isEditable(e.target)) return; }\nwindow.addEventListener("keydown", (e) => { go(); });`,
+      // The guard after a side effect.
+      `const onKey = (e) => { go(); if (isEditable(e.target)) return; };\nwindow.addEventListener("keydown", onKey);`,
+      // A handler declared somewhere this can't see.
+      `import { onKey } from "./keys";\nwindow.addEventListener("keydown", onKey);`,
+    ];
+    for (const src of ok) expect(keyHandlers(src).every(guardsFirst), src).toBe(true);
+    for (const src of bad) expect(keyHandlers(src).every(guardsFirst), src).toBe(false);
   });
 });
 
