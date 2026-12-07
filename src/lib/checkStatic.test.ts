@@ -6,7 +6,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { pageProblems, tapeProblems } from "../../scripts/check-static.mjs";
 
 const TAPE = "data-tape";
-let out: string;
+// Empty until a test builds an export: the pageProblems tests never do.
+let out = "";
 
 function put(rel: string, body = "{}") {
   const file = join(out, rel);
@@ -25,7 +26,10 @@ function exportWithTape(tape: unknown = { views: { j: ["dtm"] }, products: { j: 
   put(`${TAPE}/tape.json`, typeof tape === "string" ? tape : JSON.stringify(tape));
 }
 
-afterEach(() => rmSync(out, { recursive: true, force: true }));
+afterEach(() => {
+  if (out) rmSync(out, { recursive: true, force: true });
+  out = "";
+});
 
 describe("tapeProblems", () => {
   it("passes a complete tape", () => {
