@@ -31,6 +31,7 @@ beforeAll(async () => {
   mkdirSync(join(dir, "out-old"));
   writeFileSync(join(dir, "out", "index.html"), "home");
   writeFileSync(join(dir, "out", "data.bin"), "0123456789");
+  writeFileSync(join(dir, "out", "..notes.html"), "notes");
   writeFileSync(join(dir, "out-old", "secret"), "outside");
   writeFileSync(join(dir, "out", "locked.bin"), "x");
   chmodSync(join(dir, "out", "locked.bin"), 0o000);
@@ -56,6 +57,13 @@ describe("serveOut", () => {
       expect(await get(path), path).toMatchObject({ status: 200, body: "0123456789" });
     }
     expect((await get("//missing.bin")).status).toBe(404);
+  });
+
+  // Audit packs pack-argus-sightline-f4272e300b and pack-argus-sightline-78fd4f08ab: a string-prefix test for ".."
+  // refused a file inside out/ whose name starts with two dots.
+  it("serves a file whose name starts with two dots, and still refuses a parent", async () => {
+    expect(await get("/..notes.html")).toMatchObject({ status: 200, body: "notes" });
+    expect((await get("/../out-old/secret")).status).not.toBe(200);
   });
 
   it("never serves a sibling of the root that shares its prefix", async () => {

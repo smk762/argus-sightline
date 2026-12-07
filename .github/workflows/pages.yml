@@ -2,7 +2,8 @@ name: Deploy demo
 
 # Builds the hosted demo (sightline.dragonhound.dev) and deploys out to Cloudflare Pages project argus-sightline, by
 # the suite standard (argus-ci README, "pages-deploy"): prod-from: tag, so a v* release tag is production and every
-# dev commit that passed CI deploys to staging (https://dev.argus-sightline.pages.dev, noindex).
+# dev commit that passed CI deploys to staging (https://dev.argus-sightline.pages.dev, noindex). A release tag deploys
+# only a commit CI passed on (the release-gate step below), so lint, typecheck and the build checks gate it too.
 #
 # Needs two repo secrets: CLOUDFLARE_API_TOKEN (Account > Cloudflare Pages > Edit) and CLOUDFLARE_ACCOUNT_ID.
 # Without them the run skips with a notice.
@@ -18,6 +19,7 @@ on:
 
 permissions:
   contents: read
+  actions: read # the release gate reads the tagged commit's CI runs
 
 jobs:
   deploy:
@@ -41,6 +43,22 @@ jobs:
           prod-from: tag
           cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           cloudflare-account-id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      # Release gate: a v* tag reaches production only once CI has passed on the tagged commit. It waits while a run is
+      # still going (a release PR's merge commit is tested on its push to main), and fails if none passed.
+      - if: steps.plan.outputs.go == 'true' && startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+        run: |
+          for _ in $(seq 90); do
+            runs=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow CI --commit "$SHA" --json status,conclusion)
+            if jq -e 'any(.[]; .conclusion == "success")' <<<"$runs" >/dev/null; then exit 0; fi
+            if ! jq -e 'any(.[]; .status != "completed")' <<<"$runs" >/dev/null; then break; fi
+            sleep 10
+          done
+          echo "::error::CI has not passed on $SHA, so the release tag doesn't deploy it"
+          exit 1
 
       - if: steps.plan.outputs.go == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -37,6 +37,11 @@ describe("no server-side proxy", () => {
   });
 });
 
+/** Whether a file's code (comments blanked) reads `process.env`. */
+const readsEnv = (src: string, tsx = true) => /process\.env\b/.test(stripComments(src, tsx));
+/** Whether a file's code (comments blanked) calls geo.ts's measures. */
+const measures = (src: string, tsx = true) => /\b(lineLength|ringArea)\b/.test(stripComments(src, tsx));
+
 describe("config", () => {
   it("is never read at module scope", () => {
     const moduleScope = /^(export\s+)?(const|let|var)\s+[^=(]+=\s*(runtimeConfig|surveyUrl)\(\)/m;
@@ -44,15 +49,26 @@ describe("config", () => {
   });
 
   it("comes from process.env only in demo.ts (build-time), runtimeConfig.ts and the live proxy", () => {
-    const readers = sources("src").filter((f) => /process\.env\b/.test(read(f).replace(/^\s*(\/\/|\*).*$/gm, "")));
+    const readers = sources("src").filter((f) => readsEnv(read(f), f.endsWith(".tsx")));
     expect(readers).toEqual(["src/lib/demo.ts", "src/lib/runtimeConfig.ts", "src/proxy.live.ts"]);
   });
 });
 
 describe("geo.ts", () => {
   it("measures only where the UI draws (≈ figures), never in the API client or a deliverable", () => {
-    const users = sources("src").filter((f) => f !== "src/lib/geo.ts" && /\b(lineLength|ringArea)\b/.test(read(f)));
+    const users = sources("src").filter((f) => f !== "src/lib/geo.ts" && measures(read(f), f.endsWith(".tsx")));
     expect(users).toEqual(["src/components/workspace/MapView.tsx", "src/components/workspace/panels/measure.tsx"]);
+  });
+});
+
+// Audit packs pack-argus-sightline-48ae51ed83 and pack-argus-sightline-b064e625ff: these two rules read the raw text,
+// so a comment naming ringArea, or process.env in a block or trailing comment, counted as code.
+describe("the config and geo.ts rules read code, not comments", () => {
+  it("skip a mention in a block, trailing or doc comment, and still find a real use", () => {
+    for (const src of ["a(); // process.env.X", "/* process.env.X */ a();", "/**\n * reads process.env\n */\na();"]) expect(readsEnv(src), src).toBe(false);
+    for (const src of ["a(); // see ringArea", "/** lineLength, approximately */ a();"]) expect(measures(src), src).toBe(false);
+    expect(readsEnv("const x = process.env.X;")).toBe(true);
+    expect(measures("const m = ringArea(r);")).toBe(true);
   });
 });
 

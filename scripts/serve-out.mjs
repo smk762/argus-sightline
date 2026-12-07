@@ -2,7 +2,7 @@
 // 404 page, and HTTP Range, which the 3D view needs (copc.js reads the COPC by range). Used by demo-e2e.mjs.
 import { createServer } from "node:http";
 import { open, readFile, stat } from "node:fs/promises";
-import { extname, isAbsolute, join, relative, resolve } from "node:path";
+import { extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** The repo's out/ beside `scripts/`, as a filesystem path (a URL's pathname stays percent-encoded: `my%20repo`). */
@@ -42,11 +42,14 @@ export async function readRange(file, start, end) {
   }
 }
 
-/** `path` under `root`, or null when it leaves it (compared by path segment, so `/x/out-old` is not in `/x/out`). */
+/**
+ * `path` under `root`, or null when it leaves it. Compared by path segment, so `/x/out-old` is not in `/x/out`, and
+ * a name that only starts with two dots (`..notes.html`) is inside.
+ */
 function within(root, path) {
   const file = join(root, path);
   const rel = relative(root, file);
-  return rel.startsWith("..") || isAbsolute(rel) ? null : file;
+  return rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel) ? null : file;
 }
 
 async function isFile(file) {
