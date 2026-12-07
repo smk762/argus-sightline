@@ -14,10 +14,11 @@
 // Build survey for a recording from a *clone* at the commit, not a git worktree: hatch-vcs needs a real
 // .git in the build context.
 
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { DEMO_END, DEMO_START, demoTable } from "./demo-table.mjs";
+import { demoTable, spliceDemoTable } from "./demo-table.mjs";
+import { writeTogether } from "./write-together.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 // Node calls the API itself, so this is the suite-wide server URL, not the browser's ARGUS_SURVEY_BROWSER_URL.
@@ -94,18 +95,19 @@ const record = {
 };
 if (j2.package_version !== record.survey.version) throw new Error("the two epochs were processed by different survey versions");
 
-// Every check before the first write: the record, the pin's version and the README table change together or not at all.
+// Every check before the first write, and the writes staged together: the record, the pin's version and the README
+// table change together or not at all.
 const readmePath = join(root, "README.md");
-const readme = await readFile(readmePath, "utf8");
-const [before, rest] = readme.split(DEMO_START);
-if (rest === undefined || !rest.includes(DEMO_END)) throw new Error(`README.md lacks the ${DEMO_START} … ${DEMO_END} markers`);
+const readme = spliceDemoTable(await readFile(readmePath, "utf8"), demoTable(record));
 const pinsPath = join(root, "schema", "pins.json");
 const pins = JSON.parse(await readFile(pinsPath, "utf8"));
 pins.survey.version = record.survey.version;
 
-await writeFile(join(root, "schema", "demo-record.json"), `${JSON.stringify(record, null, 2)}\n`);
-await writeFile(pinsPath, `${JSON.stringify(pins, null, 2)}\n`);
-await writeFile(readmePath, before + demoTable(record) + rest.slice(rest.indexOf(DEMO_END) + DEMO_END.length));
+await writeTogether([
+  [join(root, "schema", "demo-record.json"), `${JSON.stringify(record, null, 2)}\n`],
+  [pinsPath, `${JSON.stringify(pins, null, 2)}\n`],
+  [readmePath, readme],
+]);
 
 console.log(`Recorded against argus-survey ${record.survey.version} @ ${commit.slice(0, 7)}.`);
 
