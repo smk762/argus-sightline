@@ -56,28 +56,36 @@ describe("geo.ts", () => {
 });
 
 const KEY_LISTENER = /\b(?:window|document)\.addEventListener\(\s*["']key(?:down|up|press)["']\s*,\s*/g;
-const IDENT = String.raw`[A-Za-z_$][\w$]*`;
+/** A function's head, `(e: T) => {`, `e => {` or `function name(e) {`, capturing its first parameter. */
+const FN_HEAD = /^(?:async\s+)?(?:\(\s*([A-Za-z_$][\w$]*)[^)]*\)|([A-Za-z_$][\w$]*))\s*=>\s*\{|^(?:async\s+)?function\b[^(]*\(\s*([A-Za-z_$][\w$]*)[^)]*\)\s*\{/;
+/** A handler passed by name: `addEventListener("keydown", onKey)`. */
+const HANDLER_NAME = /^([A-Za-z_$][\w$]*)\s*[,)]/;
+/** Where a named function is declared: `const onKey = ` (the head follows) or `function onKey(` (the head starts here). */
+const DECLARATION = /\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*|\bfunction\s+([A-Za-z_$][\w$]*)\s*(?=\()/g;
+
+/** The function whose head starts `text`, as its first parameter and its code from the opening brace on. */
+function fnAt(text: string): { param: string; body: string } | null {
+  const m = FN_HEAD.exec(text);
+  const param = m && (m[1] ?? m[2] ?? m[3]);
+  return m && param ? { param, body: text.slice(m[0].length) } : null;
+}
 
 /**
  * Each page-wide key listener in `src` as its event parameter and the handler's code from its opening brace on, for
  * an inline arrow or function or a handler named there and declared in the same file. A handler this can't find is
- * `null`, which fails the rule rather than skipping it.
+ * `null`, which fails the rule rather than skipping it. Every pattern is a literal: nothing from `src` becomes a regex.
  */
 function keyHandlers(src: string): ({ param: string; body: string } | null)[] {
-  const fn = (re: RegExp, at = 0) => {
-    const m = re.exec(src.slice(at));
-    return m ? { param: m[1], body: src.slice(at + m.index + m[0].length) } : null;
-  };
   return [...src.matchAll(KEY_LISTENER)].map((reg) => {
-    const at = reg.index + reg[0].length;
-    const inline = fn(new RegExp(String.raw`^(?:\(\s*(${IDENT})[^)]*\)|(${IDENT}))\s*=>\s*\{|^function\s*\(\s*(${IDENT})[^)]*\)\s*\{`), at);
-    if (inline) return inline.param ? inline : null;
-    const name = new RegExp(`^${IDENT}`).exec(src.slice(at))?.[0];
-    if (!name) return null;
-    return (
-      fn(new RegExp(String.raw`\b(?:const|let)\s+${name}\s*=\s*\(\s*(${IDENT})[^)]*\)\s*=>\s*\{`)) ??
-      fn(new RegExp(String.raw`\bfunction\s+${name}\s*\(\s*(${IDENT})[^)]*\)\s*\{`))
-    );
+    const rest = src.slice(reg.index + reg[0].length);
+    const name = HANDLER_NAME.exec(rest)?.[1];
+    if (!name) return fnAt(rest);
+    for (const d of src.matchAll(DECLARATION)) {
+      if ((d[1] ?? d[2]) !== name) continue;
+      const handler = fnAt(src.slice(d[1] ? d.index + d[0].length : d.index));
+      if (handler) return handler;
+    }
+    return null;
   });
 }
 
@@ -88,7 +96,7 @@ const guardsFirst = (h: { param: string; body: string } | null) =>
 // Audit pack-argus-sightline-883adf9b24: the guard used to count anywhere in the file, even outside the handler.
 describe("map shortcuts", () => {
   it("skip editable targets first, in every page-wide key listener", () => {
-    const listeners = sources("src").filter((f) => new RegExp(KEY_LISTENER.source).test(read(f)));
+    const listeners = sources("src").filter((f) => read(f).match(KEY_LISTENER) !== null);
     expect(listeners.length).toBeGreaterThan(0);
     for (const f of listeners) {
       const handlers = keyHandlers(code(f));
@@ -102,12 +110,18 @@ describe("map shortcuts", () => {
       `const onKey = (e: KeyboardEvent) => {\n  if (isEditable(e.target)) return;\n  go(); };\nwindow.addEventListener("keydown", onKey);`,
       `document.addEventListener("keyup", (ev) => {\n if (isEditable(ev.target)) return; go(); });`,
       `function onKey(e) { if (isEditable(e.target)) return; go(); }\nwindow.addEventListener('keydown', onKey);`,
+      // Audit pack-argus-sightline-4e79ab726a: a bare-parameter arrow and an anonymous function read as "not found".
+      `window.addEventListener("keydown", e => {\n  if (isEditable(e.target)) return; go(); });`,
+      `document.addEventListener("keydown", function (ev) { if (isEditable(ev.target)) return; go(); });`,
+      `const on$Key = e => { if (isEditable(e.target)) return; go(); };\nwindow.addEventListener("keydown", on$Key);`,
     ];
     const bad = [
       // The guard elsewhere in the file.
       `function other(e) { if (isEditable(e.target)) return; }\nwindow.addEventListener("keydown", (e) => { go(); });`,
       // The guard after a side effect.
       `const onKey = (e) => { go(); if (isEditable(e.target)) return; };\nwindow.addEventListener("keydown", onKey);`,
+      // The guard after a side effect, in a bare-parameter arrow.
+      `window.addEventListener("keydown", e => { go(); if (isEditable(e.target)) return; });`,
       // A handler declared somewhere this can't see.
       `import { onKey } from "./keys";\nwindow.addEventListener("keydown", onKey);`,
     ];
