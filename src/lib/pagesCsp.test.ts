@@ -10,7 +10,8 @@ describe("the hosted demo's CSP (scripts/csp.mjs)", () => {
     expect(out.indexOf("Content-Security-Policy")).toBeLessThan(out.indexOf("<script"));
     expect(out).toContain('<script src="/dh-theme.js"></script>');
     expect(policy([])).not.toMatch(/script-src[^;]*unsafe-inline/);
-    expect(() => withCsp(out)).toThrow();
+    // Audit pack-argus-sightline-c530c629c4: a bare toThrow() passed for any error, not only the double-CSP guard.
+    expect(() => withCsp(out, "/dh-theme.js")).toThrow("page already has a CSP <meta>");
   });
 
   // Audit pack-argus-sightline-c181de1853: `\bsrc=` matched inside `data-src=`, so such a script went unhashed and blocked.
