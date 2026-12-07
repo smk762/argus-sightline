@@ -1,5 +1,6 @@
-// The two pieces of scripts/demo-record.mjs that decide what it writes: the README splice and the staged writes.
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+// The pieces of scripts/demo-record.mjs that decide what it reads and writes: the kit lookup, the README splice and
+// the staged writes.
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -56,5 +57,49 @@ describe("writeTogether", () => {
     expect(readFileSync(join(dir, "a"), "utf8")).toBe("old");
     expect(readdirSync(dir)).toEqual(["a"]);
     expect(existsSync(join(dir, "missing"))).toBe(false);
+  });
+
+  // Audit pack-argus-sightline-3e7561b4cb: a rename that failed mid-way left the earlier targets replaced and the
+  // later temp files on disk. A target that is a directory now fails before any rename.
+  it("changes none of them, and leaves no temp file, when one can't be replaced", async () => {
+    dir = mkdtempSync(join(tmpdir(), "write-together-"));
+    writeFileSync(join(dir, "a"), "old");
+    mkdirSync(join(dir, "b"));
+    writeFileSync(join(dir, "b", "keep"), "");
+    await expect(writeTogether([[join(dir, "a"), "A"], [join(dir, "b"), "B"], [join(dir, "c"), "C"]])).rejects.toThrow();
+    expect(readFileSync(join(dir, "a"), "utf8")).toBe("old");
+    expect(readdirSync(dir).sort()).toEqual(["a", "b"]);
+  });
+
+  // Audit pack-argus-sightline-3700ab6dd0: one path named twice shared a temp name and failed half-way.
+  it("refuses a path named twice before writing anything", async () => {
+    dir = mkdtempSync(join(tmpdir(), "write-together-"));
+    writeFileSync(join(dir, "a"), "old");
+    await expect(writeTogether([[join(dir, "a"), "1"], [join(dir, "a"), "2"]])).rejects.toThrow(/more than once/);
+    expect(readFileSync(join(dir, "a"), "utf8")).toBe("old");
+    expect(readdirSync(dir)).toEqual(["a"]);
+  });
+
+  // Audit pack-argus-sightline-a0c942eab1: the temp name was `<target>.<pid>.tmp`, so a symlink planted there
+  // redirected the write to whatever it pointed at.
+  it("never writes through a symlink planted at a guessable temp name", async () => {
+    dir = mkdtempSync(join(tmpdir(), "write-together-"));
+    writeFileSync(join(dir, "victim"), "safe");
+    symlinkSync(join(dir, "victim"), `${join(dir, "a")}.${process.pid}.tmp`);
+    await writeTogether([[join(dir, "a"), "A"]]);
+    expect(readFileSync(join(dir, "victim"), "utf8")).toBe("safe");
+    expect(readFileSync(join(dir, "a"), "utf8")).toBe("A");
+  });
+});
+
+// Audit pack-argus-sightline-f737b647ef: `endsWith("site-e1.laz")` took old-site-e1.laz for the kit, and its directory
+// was never checked for site-e2.laz.
+describe("kitDir", () => {
+  it("finds the directory holding both kit files, by whole file name", async () => {
+    const { kitDir } = await import("../../scripts/kit-dir.mjs");
+    expect(kitDir(["demo/old-site-e1.laz", "demo/site-e2.laz"])).toBeNull();
+    expect(kitDir(["a/site-e1.laz", "b/site-e2.laz", "kit/site-e1.laz", "kit/site-e2.laz"])).toBe("kit/");
+    expect(kitDir(["site-e1.laz", "site-e2.laz"])).toBe("");
+    expect(kitDir([])).toBeNull();
   });
 });

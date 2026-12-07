@@ -18,6 +18,7 @@ import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { demoTable, spliceDemoTable } from "./demo-table.mjs";
+import { kitDir } from "./kit-dir.mjs";
 import { writeTogether } from "./write-together.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -62,9 +63,8 @@ async function step(job, name, body) {
 const health = await getJson("/health");
 if (health.read_only) throw new Error("the API is read-only: start it with SURVEY_ALLOW_PROCESS=1");
 const inputs = await getJson("/inputs");
-const e1 = inputs.points.find((p) => p.endsWith("site-e1.laz"));
-if (!e1) throw new Error("no demo kit under the data root: run `make demo-data`");
-const dir = e1.slice(0, -"site-e1.laz".length);
+const dir = kitDir(inputs.points);
+if (dir === null) throw new Error("no demo kit under the data root: run `make demo-data`");
 
 const pipeline = (file) => ({ inputs: [dir + file], t_srs: KIT_CRS, force: true, res: 0.5, interval: 0.5 });
 const stockpile = { polygon: `${dir}stockpile.geojson`, base: "plane", surface: "dsm" };
