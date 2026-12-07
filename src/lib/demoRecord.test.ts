@@ -1,5 +1,5 @@
 // The two pieces of scripts/demo-record.mjs that decide what it writes: the README splice and the staged writes.
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -56,5 +56,14 @@ describe("writeTogether", () => {
     expect(readFileSync(join(dir, "a"), "utf8")).toBe("old");
     expect(readdirSync(dir)).toEqual(["a"]);
     expect(existsSync(join(dir, "missing"))).toBe(false);
+  });
+
+  // Audit pack-argus-sightline-c4cb3a6107: a failed rename left the temp files not yet renamed on disk.
+  it("leaves no temp file when a rename fails", async () => {
+    dir = mkdtempSync(join(tmpdir(), "write-together-"));
+    mkdirSync(join(dir, "b"));
+    writeFileSync(join(dir, "b", "keep"), "");
+    await expect(writeTogether([[join(dir, "a"), "A"], [join(dir, "b"), "B"], [join(dir, "c"), "C"]])).rejects.toThrow();
+    expect(readdirSync(dir).sort()).toEqual(["a", "b"]);
   });
 });
