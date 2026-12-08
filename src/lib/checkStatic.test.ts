@@ -3,7 +3,8 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { pageProblems, tapeProblems } from "../../scripts/check-static.mjs";
+import { pageProblems, tapeHeaderProblems, tapePageProblems, tapeProblems } from "../../scripts/check-static.mjs";
+import { headers } from "../../scripts/csp.mjs";
 
 const TAPE = "data-tape";
 // Empty until a test builds an export: the pageProblems tests never do.
@@ -24,6 +25,12 @@ function exportWithTape(tape: unknown = { views: { j: ["dtm"] }, products: { j: 
   put(`${TAPE}/jobs/j/products/dtm.tif`, "");
   put("jobs/j/index.html", "");
   put(`${TAPE}/tape.json`, typeof tape === "string" ? tape : JSON.stringify(tape));
+}
+
+/** The files every export has beside its pages: _headers as scripts/csp.mjs writes it, MapLibre's worker, laz-perf. */
+function siteFiles() {
+  put("_headers", headers(`/${TAPE}`));
+  for (const f of ["maplibre-gl-worker.mjs", "laz-perf.wasm"]) put(f, "");
 }
 
 afterEach(() => {
@@ -104,6 +111,23 @@ describe("pageProblems", () => {
   });
 });
 
+// Audit pack-argus-sightline-27aebab180: HTML under the tape skipped every page check.
+describe("the tape's recorded HTML", () => {
+  it("may carry no script and no API reference", () => {
+    expect(tapePageProblems("r.html", "<style>p{}</style><p>report</p>")).toEqual([]);
+    expect(tapePageProblems("r.html", "<p>x</p><SCRIPT>a()</SCRIPT>")).toEqual(["r.html is under the tape and has a <script>"]);
+    expect(tapePageProblems("r.html", '<img src="http://localhost:8107/x">')).toEqual(["r.html references a live argus-survey API"]);
+  });
+
+  it("is sandboxed by _headers, with no script allowed", () => {
+    expect(tapeHeaderProblems(headers("/data-tape"), "data-tape")).toEqual([]);
+    expect(tapeHeaderProblems(headers("/data-tape"), "other-tape")).toHaveLength(1);
+    expect(tapeHeaderProblems("", "data-tape")).toHaveLength(1);
+    const lax = headers("/data-tape").replace("; sandbox", "; script-src 'self'");
+    expect(tapeHeaderProblems(lax, "data-tape")).toHaveLength(1);
+  });
+});
+
 describe("check-static (the CLI)", () => {
   const CSP = '<meta http-equiv="Content-Security-Policy" content="x">';
   const run = () => {
@@ -119,7 +143,7 @@ describe("check-static (the CLI)", () => {
   // Audit pack-argus-sightline-e110ba6b5a: out/docs.html matched the out/docs prefix and got the docs' lax check.
   it("passes a clean export and fails a sibling of out/docs/ that calls the API", () => {
     exportWithTape();
-    for (const f of ["_headers", "maplibre-gl-worker.mjs", "laz-perf.wasm"]) put(f, "");
+    siteFiles();
     put("jobs/j/index.html", CSP);
     put("docs/survey/runbook.html", `${CSP}<p>serve on :8107</p>`);
     expect(run()).toEqual({ code: 0, stderr: "" });
@@ -129,11 +153,25 @@ describe("check-static (the CLI)", () => {
     expect(stderr).toContain(`${join(out, "docs.html")} references a live argus-survey API`);
   });
 
+  it("fails a script in the tape's recorded HTML and a _headers that doesn't sandbox the tape", () => {
+    exportWithTape();
+    siteFiles();
+    put("jobs/j/index.html", CSP);
+    put(`${TAPE}/jobs/j/products/report.html`, "<p>report</p>");
+    expect(run()).toEqual({ code: 0, stderr: "" });
+    put(`${TAPE}/jobs/j/products/report.html`, "<p>report</p><script>a()</script>");
+    put("_headers", "/*\n  X-Frame-Options: DENY\n");
+    const { code, stderr } = run();
+    expect(code).toBe(1);
+    expect(stderr).toContain(`${join(out, TAPE, "jobs/j/products/report.html")} is under the tape and has a <script>`);
+    expect(stderr).toContain(`_headers gives /${TAPE}/* no sandboxed default-src 'none' policy`);
+  });
+
   // Audit pack-argus-sightline-d4a4630922: the walk kept only regular files, so a linked page or directory skipped every
   // check while the host still served it.
   it("fails an export that holds a symbolic link, to a page or a directory", () => {
     exportWithTape();
-    for (const f of ["_headers", "maplibre-gl-worker.mjs", "laz-perf.wasm"]) put(f, "");
+    siteFiles();
     put("jobs/j/index.html", CSP);
     const outside = mkdtempSync(join(tmpdir(), "check-static-outside-"));
     try {
