@@ -175,4 +175,28 @@ describe(".github", () => {
     const deploy = steps.findIndex((s) => /step: deploy/.test(s));
     expect(gate).toBeLessThan(deploy);
   });
+
+  // Audit pack-argus-sightline-1ca051cf1c: a second push to dev cancelled the first commit's run, so it was never verified.
+  it("CI cancels an older run only on a pull request", () => {
+    const ci = block(read(".github/workflows/ci.yml"), "concurrency") ?? [];
+    expect(ci).toContain("cancel-in-progress: ${{ github.event_name == 'pull_request' }}");
+  });
+
+  // Audit pack-argus-sightline-3b44d6eb69: the dh-shared check ran vendor/dh/sync-shared.mjs, which a change can edit.
+  it("the dh-shared check runs the published checker, not the copy under review", () => {
+    const job = (block(read(".github/workflows/ci.yml"), "dh-shared", 2) ?? []).join("\n");
+    expect(job).toMatch(/curl -fsSL --proto '=https' https:\/\/dragonhound\.dev\/brand\/v1\/sync-shared\.mjs -o "\$RUNNER_TEMP\/sync-shared\.mjs"/);
+    expect(job).toMatch(/node "\$RUNNER_TEMP\/sync-shared\.mjs" --check \. --against https:\/\/dragonhound\.dev\/brand\/v1\/manifest\.json/);
+    expect(job).not.toMatch(/node vendor\/dh\//);
+  });
+
+  // Audit pack-argus-sightline-befeea5073: a manual run deployed any branch it was started on.
+  it("a manual Pages deploy runs only on dev or a release tag", () => {
+    const cond = (block(read(".github/workflows/pages.yml"), "if", 4) ?? []).join(" ");
+    const dispatch = /\(github\.event_name == 'workflow_dispatch' && (\([^()]*(?:\([^()]*\)[^()]*)*\))\)/.exec(cond);
+    expect(dispatch?.[1]).toBe("(github.ref == 'refs/heads/dev' || startsWith(github.ref, 'refs/tags/v'))");
+    // Every other clause names its own event, so a dispatch can't pass through one of them.
+    const clauses = cond.replace(/^>-\s*/, "").replace(dispatch?.[0] ?? "", "").split(/\s\|\|\s(?![^()]*\))/).filter((c) => c.trim());
+    for (const c of clauses) expect(c, c).toMatch(/github\.event_name == '(push|workflow_run)'/);
+  });
 });
