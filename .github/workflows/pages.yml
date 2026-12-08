@@ -49,7 +49,8 @@ jobs:
           cloudflare-account-id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
       # Release gate: a v* tag reaches production only once CI has passed on the tagged commit. It waits while a run is
-      # still going (a release PR's merge commit is tested on its push to main), and fails if none passed.
+      # still going (a release PR's merge commit is tested on its push to main) or hasn't started yet (a tag pushed
+      # right after the merge), and fails if every run finished and none passed, or after 15 minutes.
       - if: steps.plan.outputs.go == 'true' && startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ github.token }}
@@ -58,7 +59,7 @@ jobs:
           for _ in $(seq 90); do
             runs=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow CI --commit "$SHA" --json status,conclusion)
             if jq -e 'any(.[]; .conclusion == "success")' <<<"$runs" >/dev/null; then exit 0; fi
-            if ! jq -e 'any(.[]; .status != "completed")' <<<"$runs" >/dev/null; then break; fi
+            if jq -e 'length > 0 and all(.[]; .status == "completed")' <<<"$runs" >/dev/null; then break; fi
             sleep 10
           done
           echo "::error::CI has not passed on $SHA, so the release tag doesn't deploy it"

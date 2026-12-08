@@ -30,7 +30,9 @@ describe("the hosted demo's CSP (scripts/csp.mjs)", () => {
     expect(policy([]).replaceAll("https://static.cloudflareinsights.com", "")).not.toMatch(/https?:/);
     expect(headers("/data-tape")).toMatch(/\/data-tape\/\*\n {2}Content-Security-Policy: default-src 'none';[^\n]*sandbox/);
     expect(headers()).toContain("frame-ancestors 'none'");
-    expect(() => sameOriginTape("https://example.com/tape")).toThrow();
+    // Audit pack-argus-sightline-13a465e055: a bare toThrow() passed for any error, so a crash read as a refusal.
+    const offSite = /^csp: NEXT_PUBLIC_SIGHTLINE_TAPE_URL must be a path on this site, not /;
+    expect(() => sameOriginTape("https://example.com/tape")).toThrow(offSite);
     expect(sameOriginTape(undefined)).toBe("/data-tape");
     // Audit pack-argus-sightline-b87558fc67: the root made the tape's sandboxed _headers block `/*`, every page.
     for (const root of ["/", "/./", "/?x", "/#x", "/tape/.."]) expect(() => sameOriginTape(root), root).toThrow(/below the site root/);
@@ -38,7 +40,7 @@ describe("the hosted demo's CSP (scripts/csp.mjs)", () => {
     expect(sameOriginTape("/recordings/tape")).toBe("/recordings/tape");
     // Audit pack-argus-sightline-49118de04e: a browser reads a backslash as a slash, so these leave the site.
     for (const url of ["/\\evil.example/tape", "\\\\evil.example", "\\/evil.example", "//evil.example", "HTTPS://evil.example"]) {
-      expect(() => sameOriginTape(url), url).toThrow();
+      expect(() => sameOriginTape(url), url).toThrow(offSite);
     }
   });
 });
