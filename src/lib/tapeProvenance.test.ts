@@ -45,11 +45,18 @@ function dataInPaths(value: unknown): string[] {
   return strings(value).flatMap((s) => s.match(/\/data\/in\/[^\s"'=,;]+/g) ?? []);
 }
 
-/** A data file's extension: a token ending in one names a file, wherever it sits. */
-const FILE_EXT = /\.(?:laz|las|copc|tiff?|vrt|geojson|json|gpkg|shp|csv|txt|xyz|ply|e57|dxf|kml|zip)$/i;
+/**
+ * A file extension: a dot, then a letter and up to seven more letters or digits (`.laz`, `.png`, `.mbtiles`). A token
+ * ending in one names a file, wherever it sits. Any extension counts, not a list of known ones, so a format nobody
+ * thought of still fails closed; `0.5` doesn't count, as its "extension" starts with a digit.
+ */
+const FILE_EXT = /\.[a-z][a-z0-9]{0,7}$/i;
 
 /** PDAL stage names (`readers.las`): file-like, but they name a stage, not a file. */
 const PDAL_STAGE = /^(?:readers|writers|filters)\.\w+$/;
+
+/** GDAL's virtual names that hold no file: standard in and out, and its in-memory files. */
+const GDAL_STREAM = /^\/vsi(?:stdout|stdin)\/$|^\/vsimem\/[^/]/;
 
 /** PROJ grids a command may name bare (`+grids=…`): PROJ finds them in its own data directory, not the working one. */
 const PROJ_GRIDS = ["us_noaa_g2018u0.tif"];
@@ -61,8 +68,9 @@ function tokens(value: unknown): string[] {
 
 /**
  * The file references in `value` (a sidecar) that aren't where job `job` may read or write: a `/data/in/` file
- * outside the allowlist, any other absolute path but the job's own directory, survey's temp files or a GDAL
- * `/vsi` name, any path with a `..` segment, and any relative path to a file (`in/client/a.laz`, `./a.laz`, or a
+ * outside the allowlist, any other absolute path but the job's own directory, survey's temp files or GDAL's
+ * stdout, stdin and in-memory names (any other `/vsi` wrapper, such as `/vsizip/` or `/vsicurl/`, names a file or a
+ * URL inside it, so it is a stray), any path with a `..` segment, and any relative path to a file (`in/client/a.laz`, `./a.laz`, or a
  * bare `a.laz` in a command line, but for a PDAL stage or a PROJ grid), which could reach the data root from a
  * working directory this can't see. A bare name outside `commands` (a product's `path`) is the job's own file.
  * Fails closed: an unrecognised path is a stray, not a pass.
@@ -72,7 +80,7 @@ function strayPaths(value: unknown, job: string): string[] {
   return tokens(value).filter((t) => {
     if (t.split("/").includes("..")) return true;
     if (t.startsWith("/data/in/")) return !isPublic(t.slice("/data/in/".length));
-    if (t.startsWith("/")) return !(t === "/" || t === `/data/jobs/${job}` || t.startsWith(`/data/jobs/${job}/`) || t.startsWith("/tmp/argus-survey-") || t.startsWith("/vsi"));
+    if (t.startsWith("/")) return !(t === "/" || t === `/data/jobs/${job}` || t.startsWith(`/data/jobs/${job}/`) || t.startsWith("/tmp/argus-survey-") || GDAL_STREAM.test(t));
     if (t.includes("/")) return t.startsWith("./") || FILE_EXT.test(t);
     return inCommands.has(t) && FILE_EXT.test(t) && !PDAL_STAGE.test(t) && !PROJ_GRIDS.includes(t);
   });
@@ -172,6 +180,24 @@ describe("the provenance checks themselves", () => {
   it("fail a bare file name in a command line, but not a PDAL stage, a PROJ grid or a product's own name", () => {
     expect(strayPaths({ commands: ["pdal translate client_site.laz /data/jobs/j/out.laz"] }, "j")).toEqual(["client_site.laz"]);
     expect(strayPaths({ commands: [{ pipeline: [{ type: "readers.las" }] }, "x +grids=us_noaa_g2018u0.tif"], products: { a: { path: "a.tif" } } }, "j")).toEqual([]);
+  });
+
+  // Audit pack-argus-sightline-9de97800f0: only listed extensions counted, so `client_site.png` or `acme.gpx` passed.
+  it("count a file of any extension, but not a number", () => {
+    expect(strayRequestFiles({ file: "client_site.png", boundary: "acme.gpx", plan: "site.dwg", db: "survey.mbtiles", resolution: "0.5" })).toEqual([
+      "client_site.png",
+      "acme.gpx",
+      "site.dwg",
+      "survey.mbtiles",
+    ]);
+    expect(strayPaths({ commands: ["x client_site.png 0.5 /data/jobs/j/a.tif", "y in/acme.gpx"] }, "j")).toEqual(["client_site.png", "in/acme.gpx"]);
+  });
+
+  // Audit pack-argus-sightline-3fe4aa8d15: any `/vsi` prefix passed, so a GDAL wrapper around a client file or a URL did.
+  it("pass GDAL's stdout, stdin and in-memory names, but not a /vsi wrapper around a file or a URL", () => {
+    expect(strayPaths({ commands: ["x /vsistdout/ /vsistdin/ /vsimem/a.tif /data/jobs/j/a.tif"] }, "j")).toEqual([]);
+    const wrapped = ["/vsizip//data/in/client/a.zip/x.tif", "/vsicurl/https://example.com/a.tif", "/vsis3/bucket/a.tif", "/vsigzip//home/me/a.gz", "/vsimem/", "/vsistdout/x"];
+    expect(strayPaths({ commands: wrapped.map((p) => `x ${p}`) }, "j")).toEqual(wrapped);
   });
 
   // Audit pack-argus-sightline-e020a9ad05: an allowed prefix followed by `..` climbed out of it and passed.

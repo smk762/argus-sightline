@@ -101,6 +101,27 @@ function cooldownDays(config: string): (number | null)[] {
   });
 }
 
+/** Each `uses:` step or job key in a workflow, with its ref and whatever follows it on the line. */
+function usesRefs(text: string): { ref: string; rest: string }[] {
+  return [...text.matchAll(/^\s*(?:-\s+)?uses:\s*(\S+)(.*)$/gm)].map(([, ref, rest]) => ({ ref, rest }));
+}
+
+/** The lines outside a comment that hold a `uses:` key, however the YAML spaces it. */
+function usesLines(text: string): number {
+  return text.split("\n").filter((l) => /(?:^|[\s{,-])uses\s*:/.test(l.replace(/(^|\s)#.*$/, ""))).length;
+}
+
+describe("usesRefs", () => {
+  // Audit pack-argus-sightline-021c6eebb5: only `- uses:` with one space was read, so `-   uses: x/y@v4` passed unchecked.
+  it("reads a `uses:` however many spaces follow the dash, and counts every line that names one", () => {
+    const text = ["    steps:", "      - uses: a/b@0 # v1", "      -   uses: c/d@v4", "      -\tuses: e/f@v4", "    uses: ./g.yml", "      # uses: not/a@step"].join("\n");
+    expect(usesRefs(text).map((u) => u.ref)).toEqual(["a/b@0", "c/d@v4", "e/f@v4", "./g.yml"]);
+    expect(usesLines(text)).toBe(4);
+    expect(usesLines("      - { uses: h/i@v4 }")).toBe(1);
+    expect(usesRefs("      - { uses: h/i@v4 }")).toHaveLength(0);
+  });
+});
+
 describe("strayLines", () => {
   it("finds a key that lost its colon", () => {
     expect(strayLines("jobs:\n  a:\n    steps\n      - run: x\n")).toEqual(["3: steps"]);
@@ -140,10 +161,10 @@ describe(".github", () => {
   });
 
   it("every action or reusable workflow from another repo is pinned to a commit SHA, with its version beside it", () => {
-    const uses = workflows.flatMap((f) =>
-      [...read(f).matchAll(/^\s*(?:- )?uses:\s*(\S+)(.*)$/gm)].map(([, ref, rest]) => ({ f, ref, rest })),
-    );
+    const uses = workflows.flatMap((f) => usesRefs(read(f)).map(({ ref, rest }) => ({ f, ref, rest })));
     expect(uses.length).toBeGreaterThan(0);
+    // Every line that names a `uses:` key was read, so none can slip past in a spacing the pattern missed.
+    for (const f of workflows) expect(usesRefs(read(f)), f).toHaveLength(usesLines(read(f)));
     for (const { f, ref, rest } of uses) {
       if (ref.startsWith("./")) continue;
       expect(ref, f).toMatch(/^[\w.-]+\/[\w./-]+@[0-9a-f]{40}$/);
@@ -172,6 +193,9 @@ describe(".github", () => {
     const gate = steps.findIndex((s) => /startsWith\(github\.ref, 'refs\/tags\/'\)/.test(s) && /gh run list[^\n]*--workflow CI[^\n]*--commit "\$SHA"/.test(s));
     expect(gate).toBeGreaterThan(-1);
     expect(steps[gate]).toMatch(/\.conclusion == "success"/);
+    // Audit pack-argus-sightline-46edab2e62: an empty run list (CI not started yet) ended the wait, so the release failed.
+    expect(steps[gate]).toMatch(/jq -e 'length > 0 and all\(\.\[\]; \.status == "completed"\)'/);
+    expect(steps[gate]).not.toMatch(/any\(\.\[\]; \.status != "completed"\)/);
     const deploy = steps.findIndex((s) => /step: deploy/.test(s));
     expect(gate).toBeLessThan(deploy);
   });
