@@ -25,3 +25,39 @@ describe("the survey API's bind", () => {
     expect(read("compose.yaml")).toMatch(/no authentication[\s\S]{0,120}SURVEY_BIND on loopback/);
   });
 });
+
+// Audit packs pack-argus-sightline-17b20b8110 and pack-argus-sightline-194145dc36: only a comment kept a wider bind
+// from exposing step execution.
+describe("make up's survey guard (scripts/survey-guard.mjs)", () => {
+  const stack = (host_ip: string | undefined, allow?: string) => {
+    const environment: Record<string, string> = allow === undefined ? {} : { SURVEY_ALLOW_PROCESS: allow };
+    return { services: { survey: { ports: [{ host_ip, published: "8107" }], environment } } };
+  };
+
+  // Imported in each test, so the Makefile test still runs where the guard doesn't exist yet.
+  const guard = () => import("../../scripts/survey-guard.mjs");
+
+  it("refuses a survey port beyond loopback while steps run", async () => {
+    const { openSteps } = await guard();
+    for (const ip of ["0.0.0.0", "192.168.1.5", "::", "", undefined]) {
+      expect(openSteps(stack(ip, "1")), String(ip)).toMatch(/no authentication/);
+      expect(openSteps(stack(ip)), `${ip}, steps on by default`).toMatch(/no authentication/);
+    }
+  });
+
+  it("passes loopback, a browse-only deployment and a stack with no survey", async () => {
+    const { openSteps } = await guard();
+    for (const ip of ["127.0.0.1", "127.0.1.1", "::1", "localhost"]) expect(openSteps(stack(ip, "1")), ip).toBeNull();
+    expect(openSteps(stack("0.0.0.0", "0"))).toBeNull();
+    expect(openSteps({ services: {} })).toBeNull();
+  });
+
+  it("runs before both make targets that start the stack", () => {
+    const make = read("Makefile");
+    expect(make).toMatch(/^SURVEY_GUARD = config --format json \| .*node scripts\/survey-guard\.mjs$/m);
+    for (const target of ["up", "up-published"]) {
+      const body = new RegExp(`^${target}:.*\\n((?:\\t.*\\n)+)`, "m").exec(make)?.[1] ?? "";
+      expect(body, target).toMatch(/^\t\S.*\$\(SURVEY_GUARD\)\n\t.* up -d/);
+    }
+  });
+});
