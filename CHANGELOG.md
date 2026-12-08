@@ -5,12 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Changed
-
+- **Breaking:** the API base the browser uses is now `ARGUS_SURVEY_BROWSER_URL` (was `ARGUS_SURVEY_URL`), in the image, `compose.yaml` and `.env.example`. argus-cortex 0.16 made `ARGUS_SURVEY_URL` the suite-wide address *servers* use to reach argus-survey (`http://survey:8107`), and a host that set it would have handed the browser an address it can't reach (smk762/argus-cortex#209). To migrate, rename the variable wherever you set it for this UI (`.env`, `docker run -e`, a compose file). A value that is a path (starts with one `/`, such as `/api/survey`) is still read under the old name, with a deprecation warning. Any other value under the old name is ignored by the UI, with a warning that names the variable, and the browser gets the default `http://localhost:8107`. An empty `ARGUS_SURVEY_URL` no longer means same origin: set `ARGUS_SURVEY_BROWSER_URL=` for that. `make demo-record` and `make tape` call the API from Node, which is the suite-wide meaning, so they still read `ARGUS_SURVEY_URL`.
 - CI calls argus-ci at its `v1.0.0` release, pinned by commit SHA, instead of the moving `@v1` tag; Dependabot proposes each later argus-ci release as a PR.
 - Dependabot waits seven days before proposing a GitHub Actions release, and every other third-party action is pinned to the commit its major tag names.
-
-### Changed
-- **Breaking:** the API base the browser uses is now `ARGUS_SURVEY_BROWSER_URL` (was `ARGUS_SURVEY_URL`), in the image, `compose.yaml` and `.env.example`. argus-cortex 0.16 made `ARGUS_SURVEY_URL` the suite-wide address *servers* use to reach argus-survey (`http://survey:8107`), and a host that set it would have handed the browser an address it can't reach (smk762/argus-cortex#209). To migrate, rename the variable wherever you set it for this UI (`.env`, `docker run -e`, a compose file). A value that is a path (starts with one `/`, such as `/api/survey`) is still read under the old name, with a deprecation warning. Any other value under the old name is ignored by the UI, with a warning that names the variable, and the browser gets the default `http://localhost:8107`. An empty `ARGUS_SURVEY_URL` no longer means same origin: set `ARGUS_SURVEY_BROWSER_URL=` for that. `make demo-record` and `make tape` call the API from Node, which is the suite-wide meaning, so they still read `ARGUS_SURVEY_URL`.
+- `make up` and `make up-published` refuse to start a stack that publishes the survey API beyond loopback while `SURVEY_ALLOW_PROCESS=1`: the API has no authentication, so anyone who could reach it could run steps. Set `SURVEY_ALLOW_PROCESS=0` for a browse-only deployment, or put an authenticating proxy in front and start the stack with `docker compose` yourself.
+- A manual run of the Pages deploy deploys only `dev` or a release tag, never another branch.
+- CI cancels an older run only on a pull request; every push to `main` or `dev` runs to the end. Its `dh-shared` check runs the checker published beside the manifest, not the vendored copy a change could edit.
+- `survey-drift.yml` grants `issues: write` to its job alone; every workflow's top-level token is read-only.
 
 ### Added
 - The hosted demo deploys itself: `.github/workflows/pages.yml` publishes every `dev` commit that passes CI and checks the live site serves that build.
@@ -18,6 +19,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `docs/adr/`: architecture decision records in the suite's MADR format (argus-cortex ADR-0001), with an index and the template. Sixteen records backfilled from `CLAUDE.md` and merged PRs, each citing its sources, accepted in smk762/argus-sightline#69 (smk762/argus-sightline#67).
 
 ### Fixed
+- Tooling: `scripts/check-static.mjs` checks the tape's recorded HTML too (no script, no API reference) and that `_headers` sandboxes the tape, and `scripts/csp.mjs` refuses a tape URL at the site root, which would have sandboxed every page.
 - Replacing an ingested job's cloud shows the Datums and Core pipeline settings again, filled from the job's recorded datum, operation, crop and grid. They were hidden once the job had an ingest record, yet the request still sent them, so a re-ingest silently fell back to the form's defaults; anything the last run used that can't be read back is named in a warning.
 - Cut/fill no longer runs over the whole design when "Draw on map" has nothing drawn or "Polygon file" has no file: the run waits for a polygon, and "Whole design" is the only way to send none.
 - The 3D view tears down the previous cloud when the current job has none (another job, or a product gone during re-ingest), instead of leaving another job's points on screen as this one's.

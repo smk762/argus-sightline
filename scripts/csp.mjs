@@ -42,19 +42,22 @@ export function inlineScriptHashes(html) {
 }
 
 /**
- * @param {string | undefined} url @returns {string} The tape URL, which must be a same-origin path. Judged as a browser
- * resolves it, and any backslash refused: a browser reads `/\evil.example` as `//evil.example`, another origin.
+ * @param {string | undefined} url @returns {string} The tape URL, which must be a same-origin path below the site root.
+ * Judged as a browser resolves it, and any backslash refused: a browser reads `/\evil.example` as `//evil.example`,
+ * another origin. The root itself is refused: the tape's sandboxed policy in _headers would then cover every page.
  */
 export function sameOriginTape(url) {
   if (!url) return "/data-tape";
   const site = "https://site.invalid";
-  let sameOrigin = false;
+  let path = null;
   try {
-    sameOrigin = new URL(url, site).origin === site;
+    const resolved = new URL(url, site);
+    if (resolved.origin === site) path = resolved.pathname;
   } catch {
     // Not a URL a browser could fetch: refused below.
   }
-  if (!sameOrigin || /\\/.test(url)) throw new Error(`csp: NEXT_PUBLIC_SIGHTLINE_TAPE_URL must be a path on this site, not ${url}`);
+  if (path === null || /\\/.test(url)) throw new Error(`csp: NEXT_PUBLIC_SIGHTLINE_TAPE_URL must be a path on this site, not ${url}`);
+  if (path.replace(/\/+$/, "") === "") throw new Error(`csp: NEXT_PUBLIC_SIGHTLINE_TAPE_URL must be below the site root, not ${url}`);
   return url;
 }
 

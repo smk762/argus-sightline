@@ -8,7 +8,7 @@ CLAUDE.md's "Must never happen (gaps)" until one does. Tests are vitest files in
 |---|---|
 | The demo tape (`public/data-tape/`) holds anything but public data (USGS 3DEP), such as a client's survey | `src/lib/tapeProvenance.test.ts:52-111`: every input in `inputs.json`, each step's request and `job.json` is a file of an allowlisted public dataset; the Makefile's source and tile match |
 | `runStep` POSTs to a read-only server (`/health.read_only`) | live: `src/lib/surveyApi.test.ts:72-106`; hosted demo: `src/lib/static.test.ts:102` |
-| `src/lib/generated/survey.ts` is hand-edited | CI `npm run wire:check` (`.github/workflows/ci.yml:23-24`; `make check`) |
+| `src/lib/generated/survey.ts` is hand-edited | CI `npm run wire:check` (`.github/workflows/ci.yml:30-31`; `make check`) |
 | `docs/survey/` is hand-edited | `src/lib/sync.test.ts:63-77` (pinned hashes, no unpinned file) |
 | Imported docs carry a private IP, a home path or an email address | opsec gate in `scripts/docs-pull.mjs:43,79-84`, at import time only |
 | Config is read at client module scope (call `surveyUrl()` at use time) | `src/lib/rules.test.ts:40-43`; `process.env` readers pinned at `:45-48` |
@@ -16,9 +16,15 @@ CLAUDE.md's "Must never happen (gaps)" until one does. Tests are vitest files in
 | `geo.ts` lengths or areas feed a deliverable (they are approximate, for drawing) | `src/lib/rules.test.ts:52-55` (who may call `lineLength`/`ringArea`) |
 | A map shortcut fires in an editable target (Backspace in a field undoes a vertex) | `src/lib/rules.test.ts:59-63` (page-wide key listeners call `isEditable()`) |
 | A forced re-ingest sends datum, crop or pipeline settings the panel hides (or silently drops the job's recorded ones) | `src/lib/rules.test.ts` ("a forced re-ingest sends only what the panel shows"); `src/lib/reingest.test.ts` (settings read back from `job.json`, the rest listed as unrecovered) |
-| The CSP loosens (`'unsafe-inline'`, no nonce, a page without CSP) | `src/lib/csp.test.ts:5`, `src/lib/pagesCsp.test.ts:5,16`, `scripts/check-static.mjs:34` |
-| The static export ships an API route or points at an API | `scripts/check-static.mjs:25,35-36` (CI `build:pages`, `ci.yml:30`) |
-| `vendor/dh/` is edited | CI `dh-shared` (`ci.yml:35-43`); `public/dh-theme.js` copy: `src/lib/shared.test.ts:42` |
+| The CSP loosens (`'unsafe-inline'`, no nonce, a page without CSP) | `src/lib/csp.test.ts:5`, `src/lib/pagesCsp.test.ts:5,16`, `scripts/check-static.mjs` (`pageProblems`) |
+| The tape's recorded HTML runs a script or leaves its sandbox (it has no CSP `<meta>`; `_headers` gives the tape `default-src 'none'; sandbox`, and a root tape URL would give that to every page) | `scripts/check-static.mjs` (`tapePageProblems`, `tapeHeaderProblems`; CI `build:pages`), `scripts/csp.mjs` (`sameOriginTape` refuses the root); tests in `src/lib/checkStatic.test.ts`, `src/lib/pagesCsp.test.ts` |
+| The static export ships an API route or points at an API | `scripts/check-static.mjs:25,35-36` (CI `build:pages`, `ci.yml:37`) |
+| `vendor/dh/` is edited | CI `dh-shared` (`ci.yml:39-53`), with the published checker, never the vendored copy a change could edit (`src/lib/workflows.test.ts`); `public/dh-theme.js` copy: `src/lib/shared.test.ts:42` |
 | A dependency beyond next/react/maplibre-gl/three/copc/laz-perf/marked is added without asking | `src/lib/rules.test.ts:21-26` |
 | A server-side proxy to the API (the browser calls it directly, over CORS) | `src/lib/rules.test.ts:30-36` (no route but the docs images, no rewrites) |
-| The lockfile is re-resolved from scratch (npm 10 crashes on vitest 4's optional peers; it was seeded from argus-studio's, so start from an existing lock) | `npm ci` (`ci.yml:22`) refuses a lock out of step with `package.json`; CI `lock-drift.yml` (`scripts/lock-drift.mjs`, `make lock-check`) fails a PR whose lock moves more than 60 entries against its base, or changes `lockfileVersion`, unless labelled `deps:lock` |
+| The lockfile is re-resolved from scratch (npm 10 crashes on vitest 4's optional peers; it was seeded from argus-studio's, so start from an existing lock) | `npm ci` (`ci.yml:29`) refuses a lock out of step with `package.json`; CI `lock-drift.yml` (`scripts/lock-drift.mjs`, `make lock-check`) fails a PR whose lock moves more than 60 entries against its base, or changes `lockfileVersion`, unless labelled `deps:lock` |
+| `make up` starts the survey API beyond loopback while it runs steps (it has no authentication) | `scripts/survey-guard.mjs` on `docker compose config`, before `make up` and `make up-published`; `src/lib/surveyBind.test.ts`. A plain `docker compose up` isn't checked |
+| A container gets a mount outside the checkout, a variable mount with no default, the suite settings file or a suite group | `src/lib/compose.test.ts` |
+| A workflow's top-level token can write (a job that needs more asks for it), or a push to `main`/`dev` cancels an earlier commit's CI run | `src/lib/workflows.test.ts` |
+| A manual Pages deploy publishes a branch other than `dev` or a release tag | `src/lib/workflows.test.ts` (`pages.yml`'s job `if`) |
+| A release section of `CHANGELOG.md` names a change type twice (the release notes take the first) | `src/lib/changelog.test.ts` |

@@ -4,6 +4,8 @@ NODE_RUN = docker run --rm -u $(shell id -u):$(shell id -g) -e HOME=/tmp -e NEXT
 NPM = $(NODE_RUN) $(NODE_IMAGE)
 COMPOSE_BUILD = docker compose -f compose.yaml -f compose.build.yaml
 SURVEY_SRC ?= ../argus-survey
+# The survey API has no authentication: refuse a stack that publishes it beyond loopback while it runs steps.
+SURVEY_GUARD = config --format json | $(NODE_RUN) -i $(NODE_IMAGE) node scripts/survey-guard.mjs
 LOCK_BASE ?= origin/dev
 
 .PHONY: help install check lint typecheck test build wire-check wire-local docs-pull demo-data demo-record tape-data tape pages shared-check lock-check up up-published down logs
@@ -68,9 +70,11 @@ shared-check:  ## The vendored Dragonhound shared layer is unedited and matches 
 	node vendor/dh/sync-shared.mjs --check . --against https://dragonhound.dev/brand/v1/manifest.json --allow-outdated
 
 up:  ## Build $(SURVEY_SRC) and this UI, start both on http://localhost:3107
+	$(COMPOSE_BUILD) $(SURVEY_GUARD)
 	$(COMPOSE_BUILD) up -d --build
 
 up-published:  ## Same, with the published argus-survey image
+	docker compose $(SURVEY_GUARD)
 	docker compose up -d --build
 
 down:  ## Stop

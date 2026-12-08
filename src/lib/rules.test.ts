@@ -72,7 +72,11 @@ describe("the config and geo.ts rules read code, not comments", () => {
   });
 });
 
-const KEY_LISTENER = /\b(?:window|document)\.addEventListener\(\s*["']key(?:down|up|press)["']\s*,\s*/g;
+/**
+ * A page-wide key listener: on window, document, globalThis or self, or a bare `addEventListener(` (the global one).
+ * A listener on an element (`canvas.addEventListener`) is that element's own and isn't one.
+ */
+const KEY_LISTENER = /(?:\b(?:window|document|globalThis|self)\.|(?<![\w$.]))addEventListener\(\s*["']key(?:down|up|press)["']\s*,\s*/g;
 /** A function's head, `(e: T) => {`, `e => {` or `function name(e) {`, capturing its first parameter. */
 const FN_HEAD = /^(?:async\s+)?(?:\(\s*([A-Za-z_$][\w$]*)[^)]*\)|([A-Za-z_$][\w$]*))\s*=>\s*\{|^(?:async\s+)?function\b[^(]*\(\s*([A-Za-z_$][\w$]*)[^)]*\)\s*\{/;
 /** A handler passed by name: `addEventListener("keydown", onKey)`. */
@@ -141,9 +145,18 @@ describe("map shortcuts", () => {
       `window.addEventListener("keydown", e => { go(); if (isEditable(e.target)) return; });`,
       // A handler declared somewhere this can't see.
       `import { onKey } from "./keys";\nwindow.addEventListener("keydown", onKey);`,
+      // Audit pack-argus-sightline-90aba02ab4: page-wide listeners on other receivers were never found, so never failed.
+      `globalThis.addEventListener("keydown", (e) => { go(); });`,
+      `self.addEventListener("keyup", (e) => { go(); });`,
+      `addEventListener("keydown", (e) => { go(); });`,
     ];
+    // A listener on an element is not page-wide.
+    expect(keyHandlers(`canvas.addEventListener("keydown", (e) => { go(); });`)).toEqual([]);
     for (const src of ok) expect(keyHandlers(src).every(guardsFirst), src).toBe(true);
-    for (const src of bad) expect(keyHandlers(src).every(guardsFirst), src).toBe(false);
+    for (const src of bad) {
+      const handlers = keyHandlers(src);
+      expect(handlers.length > 0 && !handlers.every(guardsFirst), src).toBe(true);
+    }
   });
 });
 

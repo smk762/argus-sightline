@@ -59,7 +59,7 @@ The survey container doesn't mount the suite settings file (`/etc/argus/suite.en
 | Variable | Default | |
 |---|---|---|
 | `ARGUS_SURVEY_BROWSER_URL` | `http://localhost:8107` | The API as the *browser* sees it. Empty means same origin; a path prefix works behind a proxy. Called `ARGUS_SURVEY_URL` up to 0.2.0; see below. |
-| `SURVEY_ALLOW_PROCESS` | `1` (compose) | Set on the API. `0` makes it read-only: browse jobs, maps, points and reports only. `1` is this compose stack's default; an argus-survey API started on its own is read-only until it is set to `1`. |
+| `SURVEY_ALLOW_PROCESS` | `1` (compose) | Set on the API. `0` makes it read-only: browse jobs, maps, points and reports only. `1` is this compose stack's default; an argus-survey API started on its own is read-only until it is set to `1`. The API has no authentication, so `make up` refuses `1` with a `SURVEY_BIND` beyond loopback. |
 | `SURVEY_CORS_ORIGINS` | `http://localhost:3107` | The UI's origin. Widen it for a LAN or proxy origin. |
 | `ARGUS_SURVEY_BASEMAP` | OpenStreetMap tiles | An XYZ template, or `none` for an offline blank canvas. |
 | `ARGUS_SURVEY_BASEMAP_ATTRIBUTION` | OSM's, for OSM tiles | Attribution HTML shown on the map. Set it for a custom basemap; otherwise that basemap shows none. |

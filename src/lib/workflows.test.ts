@@ -37,6 +37,70 @@ function strayLines(yaml: string): string[] {
   return stray;
 }
 
+/**
+ * The lines of the block `key` opens in `yaml`, at the indent of `key`'s line: the value on its own line, then every
+ * deeper line, comments and blank lines dropped. `null` when no line at that indent opens it.
+ */
+function block(yaml: string, key: string, at = 0): string[] | null {
+  const lines = yaml.split("\n");
+  const start = lines.findIndex((l) => indent(l) === at && l.trimStart().startsWith(`${key}:`));
+  if (start < 0) return null;
+  const head = lines[start].trimStart().slice(key.length + 1).replace(/\s+#.*$/, "").trim();
+  const body: string[] = head ? [head] : [];
+  for (const l of lines.slice(start + 1)) {
+    const text = l.trim();
+    if (text === "" || text.startsWith("#")) continue;
+    if (indent(l) <= at) break;
+    body.push(text.replace(/\s+#.*$/, ""));
+  }
+  return body;
+}
+
+/** Why a top-level `permissions:` block grants more than reading, or null: each scope is read or none, or none at all. */
+function writeScopes(lines: string[] | null): string | null {
+  if (lines === null) return "no top-level permissions";
+  if (lines.length === 1 && /^(read-all|\{\s*\})$/.test(lines[0])) return null;
+  const flow = lines.length === 1 && /^\{(.*)\}$/.exec(lines[0]);
+  const scopes = flow ? flow[1].split(",").map((x) => x.trim()) : lines;
+  const bad = scopes.filter((x) => !/^[\w-]+:\s*(read|none)$/.test(x));
+  return bad.length ? `grants ${bad.join(", ")}` : null;
+}
+
+describe("block and writeScopes", () => {
+  // Audit pack-argus-sightline-55d339511e: any top-level permissions block passed, write-all included.
+  it("pass only a read-only top-level token", () => {
+    const perms = (y: string) => writeScopes(block(y, "permissions"));
+    expect(perms("permissions:\n  contents: read\n  actions: read # gate\n\njobs:\n  a:\n    permissions:\n      contents: write")).toBeNull();
+    expect(perms("permissions: {}\njobs:")).toBeNull();
+    expect(perms("permissions: read-all\n")).toBeNull();
+    expect(perms("permissions: { contents: read, pages: none }\n")).toBeNull();
+    expect(perms("permissions: write-all\n")).toMatch(/write-all/);
+    expect(perms("permissions: { contents: write }\n")).toMatch(/contents: write/);
+    expect(perms("permissions:\n  contents: read\n  packages: write\n")).toMatch(/packages: write/);
+    expect(perms("jobs:\n  a:\n    permissions:\n      contents: read\n")).toMatch(/no top-level/);
+  });
+
+  // Audit pack-argus-sightline-55a090a20a: default-days counted only as the first key under cooldown.
+  it("read a key anywhere in its block", () => {
+    const yaml = "  - package-ecosystem: npm\n    cooldown:\n      semver-major-days: 30\n      default-days: 7\n    schedule:\n      interval: weekly";
+    expect(block(yaml, "cooldown", 4)).toEqual(["semver-major-days: 30", "default-days: 7"]);
+    expect(block("cooldown: {default-days: 3}", "cooldown")).toEqual(["{default-days: 3}"]);
+    expect(cooldownDays(yaml)).toEqual([7]);
+    expect(cooldownDays("  - package-ecosystem: npm\n    cooldown: { semver-major-days: 30, default-days: 3 }\n")).toEqual([3]);
+    expect(cooldownDays("  - package-ecosystem: npm\n    cooldown:\n      semver-major-days: 30\n")).toEqual([null]);
+  });
+});
+
+/** Each Dependabot update's cooldown `default-days`, in order: null where an update sets none. */
+function cooldownDays(config: string): (number | null)[] {
+  return config.split(/^(?=\s*- package-ecosystem:)/m).filter((u) => /^\s*- package-ecosystem:/.test(u)).map((u) => {
+    const at = /^( *)cooldown:/m.exec(u);
+    const lines = at ? block(u, "cooldown", at[1].length) ?? [] : [];
+    const days = lines.join(",").match(/(?:^|[{,\s])default-days:\s*(\d+)/);
+    return days ? Number(days[1]) : null;
+  });
+}
+
 describe("strayLines", () => {
   it("finds a key that lost its colon", () => {
     expect(strayLines("jobs:\n  a:\n    steps\n      - run: x\n")).toEqual(["3: steps"]);
@@ -71,8 +135,8 @@ describe(".github", () => {
     for (const f of [...workflows, ".github/dependabot.yml"]) expect(strayLines(read(f)), f).toEqual([]);
   });
 
-  it("every workflow sets a top-level token scope, so no job runs with the repository default", () => {
-    for (const f of workflows) expect(read(f), f).toMatch(/^permissions:/m);
+  it("every workflow sets a read-only top-level token scope, so no job runs with the repository default", () => {
+    for (const f of workflows) expect(writeScopes(block(read(f), "permissions")), f).toBeNull();
   });
 
   it("every action or reusable workflow from another repo is pinned to a commit SHA, with its version beside it", () => {
@@ -88,12 +152,9 @@ describe(".github", () => {
   });
 
   it("Dependabot waits at least a day before proposing a newly published version", () => {
-    const config = read(".github/dependabot.yml");
-    const ecosystems = config.match(/^\s*- package-ecosystem:/gm) ?? [];
-    const cooldowns = [...config.matchAll(/^\s*cooldown:\s*\n\s*default-days:\s*(\d+)/gm)];
-    expect(ecosystems.length).toBeGreaterThan(0);
-    expect(cooldowns).toHaveLength(ecosystems.length);
-    for (const [, days] of cooldowns) expect(Number(days)).toBeGreaterThanOrEqual(1);
+    const days = cooldownDays(read(".github/dependabot.yml"));
+    expect(days.length).toBeGreaterThan(0);
+    for (const d of days) expect(d).toBeGreaterThanOrEqual(1);
   });
 
   it("the Pages deploy queues by the ref it deploys and never cancels a release", () => {
@@ -113,5 +174,29 @@ describe(".github", () => {
     expect(steps[gate]).toMatch(/\.conclusion == "success"/);
     const deploy = steps.findIndex((s) => /step: deploy/.test(s));
     expect(gate).toBeLessThan(deploy);
+  });
+
+  // Audit pack-argus-sightline-1ca051cf1c: a second push to dev cancelled the first commit's run, so it was never verified.
+  it("CI cancels an older run only on a pull request", () => {
+    const ci = block(read(".github/workflows/ci.yml"), "concurrency") ?? [];
+    expect(ci).toContain("cancel-in-progress: ${{ github.event_name == 'pull_request' }}");
+  });
+
+  // Audit pack-argus-sightline-3b44d6eb69: the dh-shared check ran vendor/dh/sync-shared.mjs, which a change can edit.
+  it("the dh-shared check runs the published checker, not the copy under review", () => {
+    const job = (block(read(".github/workflows/ci.yml"), "dh-shared", 2) ?? []).join("\n");
+    expect(job).toMatch(/curl -fsSL --proto '=https' https:\/\/dragonhound\.dev\/brand\/v1\/sync-shared\.mjs -o "\$RUNNER_TEMP\/sync-shared\.mjs"/);
+    expect(job).toMatch(/node "\$RUNNER_TEMP\/sync-shared\.mjs" --check \. --against https:\/\/dragonhound\.dev\/brand\/v1\/manifest\.json/);
+    expect(job).not.toMatch(/node vendor\/dh\//);
+  });
+
+  // Audit pack-argus-sightline-befeea5073: a manual run deployed any branch it was started on.
+  it("a manual Pages deploy runs only on dev or a release tag", () => {
+    const cond = (block(read(".github/workflows/pages.yml"), "if", 4) ?? []).join(" ");
+    const dispatch = /\(github\.event_name == 'workflow_dispatch' && (\([^()]*(?:\([^()]*\)[^()]*)*\))\)/.exec(cond);
+    expect(dispatch?.[1]).toBe("(github.ref == 'refs/heads/dev' || startsWith(github.ref, 'refs/tags/v'))");
+    // Every other clause names its own event, so a dispatch can't pass through one of them.
+    const clauses = cond.replace(/^>-\s*/, "").replace(dispatch?.[0] ?? "", "").split(/\s\|\|\s(?![^()]*\))/).filter((c) => c.trim());
+    for (const c of clauses) expect(c, c).toMatch(/github\.event_name == '(push|workflow_run)'/);
   });
 });

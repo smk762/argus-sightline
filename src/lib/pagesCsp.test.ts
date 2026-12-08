@@ -32,6 +32,9 @@ describe("the hosted demo's CSP (scripts/csp.mjs)", () => {
     expect(headers()).toContain("frame-ancestors 'none'");
     expect(() => sameOriginTape("https://example.com/tape")).toThrow();
     expect(sameOriginTape(undefined)).toBe("/data-tape");
+    // Audit pack-argus-sightline-b87558fc67: the root made the tape's sandboxed _headers block `/*`, every page.
+    for (const root of ["/", "/./", "/?x", "/#x", "/tape/.."]) expect(() => sameOriginTape(root), root).toThrow(/below the site root/);
+    expect(sameOriginTape("/tape/")).toBe("/tape/");
     expect(sameOriginTape("/recordings/tape")).toBe("/recordings/tape");
     // Audit pack-argus-sightline-49118de04e: a browser reads a backslash as a slash, so these leave the site.
     for (const url of ["/\\evil.example/tape", "\\\\evil.example", "\\/evil.example", "//evil.example", "HTTPS://evil.example"]) {
