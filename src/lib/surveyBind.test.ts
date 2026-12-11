@@ -52,6 +52,19 @@ describe("make up's survey guard (scripts/survey-guard.mjs)", () => {
     expect(openSteps({ services: {} })).toBeNull();
   });
 
+  // Audit pack-argus-sightline-3f2bb062a7: a port with no fixed host port (`ports: ["8107"]`) is published on an
+  // ephemeral port on every interface, and host networking ignores `ports` altogether.
+  it("refuses a port with no fixed host port and the host's network", async () => {
+    const { openSteps } = await guard();
+    const ephemeral = { services: { survey: { ports: [{ target: 8107 }], environment: {} } } };
+    expect(openSteps(ephemeral)).toMatch(/0\.0\.0\.0:an ephemeral port[\s\S]*no authentication/);
+    const loopback = { services: { survey: { ports: [{ host_ip: "127.0.0.1", target: 8107 }], environment: {} } } };
+    expect(openSteps(loopback)).toBeNull();
+    const host = { services: { survey: { network_mode: "host", environment: {} } } };
+    expect(openSteps(host)).toMatch(/network_mode: host[\s\S]*no authentication/);
+    expect(openSteps({ services: { survey: { network_mode: "host", environment: { SURVEY_ALLOW_PROCESS: "0" } } } })).toBeNull();
+  });
+
   it("runs before both make targets that start the stack", () => {
     const make = read("Makefile");
     expect(make).toMatch(/^SURVEY_GUARD = config --format json \| .*node scripts\/survey-guard\.mjs$/m);

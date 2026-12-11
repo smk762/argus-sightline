@@ -4,9 +4,10 @@
  * belong to other services (argus-cortex ADR-0009 says how to mount it, once survey reads a setting from it).
  *
  * No YAML parser is a dependency (ADR 0013), so mounts are read from lines: every item under a `volumes:` key, in the
- * short form (`- src:dst`) or the long form (block or `{flow}`), and every `env_file`. A source is judged by the path
- * it resolves to with no variable set, its `${VAR:-default}`; a variable with no default is refused, since nothing
- * here can say where it points. What an operator's .env sets instead is theirs to answer for.
+ * short form (`- src:dst`) or the long form (block or `{flow}`), every `env_file`, and the host paths top-level
+ * declarations read (a secret's or config's `file:`, a named volume's `driver_opts` `device:`). A source is judged by
+ * the path it resolves to with no variable set, its `${VAR:-default}`; a variable with no default is refused, since
+ * nothing here can say where it points. What an operator's .env sets instead is theirs to answer for.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join, normalize, sep } from "node:path";
@@ -42,6 +43,26 @@ function mountItems(yaml: string): { key: string; text: string }[] {
     }
   });
   return items;
+}
+
+/**
+ * Each host path a top-level declaration in `yaml` (comments dropped) reads: a `secrets:` or `configs:` entry's
+ * `file:`, and a `volumes:` entry's `driver_opts` `device:`, which binds a host path to a named volume. Block or flow.
+ */
+function declaredSources(yaml: string): string[] {
+  const lines = settings(yaml).split("\n");
+  const sources: string[] = [];
+  lines.forEach((line, i) => {
+    const m = /^(secrets|configs|volumes):\s*(.*)$/.exec(line);
+    if (!m) return;
+    const rest = lines.slice(i + 1);
+    const end = rest.findIndex((l) => l.trim() !== "" && indent(l) === 0);
+    const text = [m[2], ...(end < 0 ? rest : rest.slice(0, end))].join("\n");
+    const key = m[1] === "volumes" ? "device" : "file";
+    const re = new RegExp(`(?:^|[\\s{,])${key}:\\s*("[^"]*"|'[^']*'|(?:\\$\\{[^}]*\\}|[^,}\\s])+)`, "g");
+    for (const [, v] of text.matchAll(re)) sources.push(v.trim().replace(/^["']|["']$/g, ""));
+  });
+  return sources;
 }
 
 /** A value with each `${VAR:-default}` (or `${VAR-default}`) replaced by its default; null if a variable has none. */
@@ -83,6 +104,10 @@ function grants(yaml: string): string[] {
     const why = host === null ? null : outsideCheckout(host);
     if (why) problems.push(why);
   }
+  for (const source of declaredSources(yaml)) {
+    const why = outsideCheckout(source);
+    if (why) problems.push(why);
+  }
   const text = settings(yaml);
   if (/\/etc\/argus/.test(text)) problems.push("names /etc/argus");
   if (/^\s*group_add:/m.test(text)) problems.push("adds a group");
@@ -118,11 +143,21 @@ describe("compose files", () => {
       svc("    env_file:\n      - path: /srv/suite.env\n"),
       svc('    user: "1000:8120"\n'),
       svc("    group_add: [argus]\n"),
+      // Audit pack-argus-sightline-426dde6b89: a top-level secret or config reads a host file into the container.
+      svc("    secrets: [suite]\n") + "secrets:\n  suite:\n    file: ../argus/suite.env\n",
+      svc("    configs: [suite]\n") + "configs:\n  suite: {file: '/home/me/.config/argus/suite.env'}\n",
+      // Audit pack-argus-sightline-66e6a6f092: a named volume whose driver_opts bind a host directory.
+      svc("    volumes:\n      - jobs:/data/jobs\n") +
+        "volumes:\n  jobs:\n    driver_opts:\n      type: none\n      o: bind\n      device: /srv/argus\n",
+      svc("    volumes:\n      - jobs:/data/jobs\n") + "volumes:\n  jobs: {driver_opts: {type: none, o: bind, device: ../argus}}\n",
     ];
     for (const yaml of bad) expect(grants(yaml), yaml).not.toEqual([]);
     const ok = [
       svc("    volumes:\n      - ./data/in:/data/in:ro\n      - jobs:/data/jobs\n      - /tmp/cache\n"),
       svc('    user: "${UID:-1000}:${GID:-1000}"\n    ports:\n      - 127.0.0.1:8120:8120\n'),
+      svc("    volumes:\n      - jobs:/data/jobs\n    secrets: [token]\n") +
+        "volumes:\n  jobs:\n  cache: {driver_opts: {type: none, o: bind, device: ./data/cache}}\n" +
+        "secrets:\n  token:\n    file: ./data/token\n  other:\n    environment: TOKEN\n",
     ];
     for (const yaml of ok) expect(grants(yaml), yaml).toEqual([]);
   });
