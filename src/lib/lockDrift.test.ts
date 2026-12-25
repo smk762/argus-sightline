@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lockChurn } from "../../scripts/lock-drift.mjs";
+import { lockChurn, parseArgs } from "../../scripts/lock-drift.mjs";
 
 type Pkgs = Record<string, { name?: string; version?: string; resolved?: string; integrity?: string }>;
 const lock = (packages: Pkgs, lockfileVersion = 3, root = "x") => ({ lockfileVersion, packages: { "": { name: root }, ...packages } });
@@ -29,5 +29,37 @@ describe("lockChurn (scripts/lock-drift.mjs, CI's lock-drift check)", () => {
 
   it("refuses a lock without `packages` (lockfileVersion 1)", () => {
     expect(() => lockChurn({ lockfileVersion: 1 }, lock({}))).toThrow(/packages/);
+  });
+});
+
+// Audit pack-argus-sightline-0537c710bc: `--max` with no value or a typo read as NaN, which passed every lock.
+describe("parseArgs (scripts/lock-drift.mjs)", () => {
+  it("reads the base ref and --max, with their defaults", () => {
+    expect(parseArgs([])).toEqual({ ref: "origin/dev", max: 60 });
+    expect(parseArgs(["origin/main", "--max", "10"])).toEqual({ ref: "origin/main", max: 10 });
+    expect(parseArgs(["--max", "0", "abc123"])).toEqual({ ref: "abc123", max: 0 });
+  });
+
+  // Audit pack-argus-sightline-3621874d2f: with no --max, a lone base ref (index 0) was skipped as --max's value.
+  it("reads a base ref given without --max", () => {
+    expect(parseArgs(["origin/main"])).toEqual({ ref: "origin/main", max: 60 });
+  });
+
+  // Audit pack-argus-sightline-ea945e5b5b: `--max=10` was dropped unread and the looser default of 60 applied.
+  it("reads --max=N, and refuses any other option rather than dropping it", () => {
+    expect(parseArgs(["--max=10"])).toEqual({ ref: "origin/dev", max: 10 });
+    expect(parseArgs(["origin/main", "--max=0"])).toEqual({ ref: "origin/main", max: 0 });
+    for (const argv of [["--max=abc"], ["--max="], ["--max=-1"]]) {
+      expect(() => parseArgs(argv), argv.join(" ")).toThrow(/--max needs a whole number/);
+    }
+    for (const argv of [["--maximum", "5"], ["--mx=5"], ["-m", "5"]]) {
+      expect(() => parseArgs(argv), argv.join(" ")).toThrow(/unknown option/);
+    }
+  });
+
+  it("refuses a --max that is missing, not a number, or negative", () => {
+    for (const argv of [["--max"], ["--max", "abc"], ["--max", "-1"], ["--max", "1.5"], ["--max", ""]]) {
+      expect(() => parseArgs(argv), argv.join(" ")).toThrow(/--max needs a whole number/);
+    }
   });
 });

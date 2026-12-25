@@ -19,3 +19,7 @@ data/jobs/*
 .DS_Store
 compose.override.yaml
 .wrangler/
+
+# record-tape.mjs stages a new tape here before swapping it into public/data-tape
+/.data-tape.tmp/
+/public/data-tape.old/

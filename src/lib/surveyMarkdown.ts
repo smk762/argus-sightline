@@ -5,7 +5,8 @@
  * - Links between imported files stay in the docs. Everything else opens in a new
  *   tab, and a scheme other than http(s)/mailto is dropped (resolveDocLink).
  * - Images load only from this origin, so reading the docs fetches nothing from a
- *   third party. One that was not imported renders as a link instead.
+ *   third party. One that was not imported renders as a link instead, or, inside a
+ *   link already (a badge), as that link's text: links never nest.
  * - Raw HTML in the markdown is dropped (an inline tag's text stays). The files are
  *   pinned and hash-checked, but the page still shouldn't trust them with markup.
  *   README's logo is the one casualty; its images are off-origin anyway.
@@ -28,24 +29,45 @@ export function docTitle(markdown: string, fallback: string): string {
 }
 
 /**
+ * A heading's rendered text, as GitHub slugs it: the text of text, code, emphasis and links, nothing from an
+ * image or raw HTML (the renderer drops tags; an inline tag's text arrives as its own text token).
+ */
+function plainText(tokens: Tokens.Generic[] = []): string {
+  let s = "";
+  for (const t of tokens) {
+    if (t.type === "image" || t.type === "html") continue;
+    if (t.tokens?.length) s += plainText(t.tokens);
+    else if (t.type === "text" || t.type === "codespan" || t.type === "escape") s += t.text;
+  }
+  return s;
+}
+
+/**
  * HTML for `markdown`, which lives at survey path `file` (relative links resolve from there).
  * A doc with no `# ` heading of its own is headed with `title`.
  */
 export function renderSurveyDoc(markdown: string, file: string, title = ""): string {
   const seen = new Map<string, number>();
+  let inLink = 0; // inline links being rendered around the current token
   const marked = new Marked({ gfm: true, async: false });
   marked.use({
     renderer: {
       heading(this: { parser: { parseInline(t: Tokens.Generic[]): string } }, token: Tokens.Heading) {
-        // GitHub slugs the rendered text, so a link in a heading counts by its text only.
-        const base = githubAnchor(token.text.replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1"));
+        // GitHub slugs the rendered text: emphasis marks, tags and images add nothing, a link only its text.
+        const base = githubAnchor(plainText(token.tokens));
         const n = seen.get(base) ?? 0;
         seen.set(base, n + 1);
         const id = n === 0 ? base : `${base}-${n}`;
         return `<h${token.depth} id="${id}">${this.parser.parseInline(token.tokens)}</h${token.depth}>\n`;
       },
       link(this: { parser: { parseInline(t: Tokens.Generic[]): string } }, token: Tokens.Link) {
-        const inner = this.parser.parseInline(token.tokens);
+        inLink += 1;
+        let inner: string;
+        try {
+          inner = this.parser.parseInline(token.tokens);
+        } finally {
+          inLink -= 1;
+        }
         const to = resolveDocLink(token.href, file);
         if (!to) return inner;
         const title = token.title ? ` title="${escapeHtml(token.title)}"` : "";
@@ -56,6 +78,7 @@ export function renderSurveyDoc(markdown: string, file: string, title = ""): str
         const src = resolveDocImage(token.href, file);
         const alt = escapeHtml(token.text);
         if (src) return `<img src="${escapeHtml(src)}" alt="${alt}" loading="lazy" decoding="async">`;
+        if (inLink > 0) return alt;
         const to = resolveDocLink(token.href, file);
         if (!to) return alt;
         if (!to.external) return `<a href="${escapeHtml(to.href)}">${alt || "image"}</a>`;

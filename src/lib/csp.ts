@@ -3,7 +3,8 @@
  *
  * It is a strict, nonce-based script policy. Next.js reads the nonce back out of
  * the request's CSP header and stamps it on its own scripts. The layout stamps
- * it on our two inline scripts, the theme boot and the runtime config.
+ * it on our two inline scripts, the theme boot and the runtime config. A new
+ * inline <script> takes `nonce` from headers().get("x-nonce"), as layout.tsx does.
  * 'strict-dynamic' then trusts whatever those scripts load (route chunks,
  * MapLibre, three, copc). There is no origin allowlist to keep in step with
  * the API URL.

@@ -1,5 +1,5 @@
-// Fail when package-lock.json moves more packages than a dependency change explains (CLAUDE.md, "Must never
-// happen": the lockfile is re-resolved from scratch).
+// Fail when package-lock.json moves more packages than a dependency change explains (INVARIANTS.md, "Never":
+// the lockfile is re-resolved from scratch).
 //
 // npm 10's arborist crashes (`edgesOut`) resolving vitest 4's optional peers from scratch, so the lock was seeded
 // from argus-studio's and is only ever updated from an existing lock. `npm ci` already refuses a lock out of step
@@ -7,12 +7,12 @@
 // every transitive version. A real bump moves a handful of entries (maplibre-gl 5 → 6 moved 15); a regenerated
 // lock moves hundreds. So: compare with the base branch's lock and fail above --max.
 //
-//   node scripts/lock-drift.mjs [base-ref] [--max N]     (default origin/dev, 60)
+//   node scripts/lock-drift.mjs [base-ref] [--max N | --max=N]     (default origin/dev, 60)
 //
 // A deliberate large move (a framework major, a planned re-seed) sets LOCK_CHURN_OK=1; CI sets it from the PR's
 // `deps:lock` label.
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 /** Entries of a v2/v3 lock keyed by install path, as `version|resolved|integrity`. The root ("") is package.json's. */
@@ -36,10 +36,33 @@ export function lockChurn(base, head) {
   return { added, removed, changed, versionMoved, total: added.length + removed.length + changed.length };
 }
 
+/**
+ * `[base-ref] [--max N | --max=N]` as `{ref, max}`. A `--max` with no value, or one that isn't a whole number of
+ * entries, throws: read as NaN, every `total > max` would be false and the gate would pass anything. So does any other
+ * option: dropped unread, a misspelt `--max` would leave the looser default in force.
+ */
+export function parseArgs(argv) {
+  let raw = "60";
+  let ref;
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === "--max") raw = argv[++i];
+    else if (a.startsWith("--max=")) raw = a.slice("--max=".length);
+    else if (a.startsWith("-")) throw new Error(`unknown option ${JSON.stringify(a)}`);
+    else ref ??= a;
+  }
+  if (!/^\d+$/.test(raw ?? "")) throw new Error(`--max needs a whole number of entries, got ${raw === undefined ? "nothing" : JSON.stringify(raw)}`);
+  return { ref: ref ?? "origin/dev", max: Number(raw) };
+}
+
 function main(argv) {
-  const maxAt = argv.indexOf("--max");
-  const max = maxAt >= 0 ? Number(argv[maxAt + 1]) : 60;
-  const ref = argv.find((a, i) => !a.startsWith("--") && argv[i - 1] !== "--max") ?? "origin/dev";
+  let ref, max;
+  try {
+    ({ ref, max } = parseArgs(argv));
+  } catch (e) {
+    console.error(`lock-drift: ${e.message}\nusage: node scripts/lock-drift.mjs [base-ref] [--max N | --max=N]`);
+    process.exit(2);
+  }
   const root = fileURLToPath(new URL("..", import.meta.url));
   let baseText;
   try {
@@ -66,4 +89,6 @@ function main(argv) {
   process.exit(1);
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main(process.argv.slice(2));
+// Run only when node was asked to run this file. Real paths on both sides: import.meta.url has symlinks resolved
+// and argv[1] does not, so through a symlinked checkout a plain compare skips main() and exits 0, a silent pass.
+if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) main(process.argv.slice(2));

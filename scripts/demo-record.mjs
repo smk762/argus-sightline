@@ -7,16 +7,22 @@
 //
 //   SURVEY_COMMIT=<sha> node scripts/demo-record.mjs     (or: make demo-record)
 //
-// Needs `make demo-data` and an API with SURVEY_ALLOW_PROCESS=1 at ARGUS_SURVEY_URL
+// Needs `make demo-data` and an API with ARGUS_SURVEY_ALLOW_PROCESS=1 at ARGUS_SURVEY_URL
 // (default http://localhost:8107), built from survey at SURVEY_COMMIT. Writes the
 // jobs record-e1 and record-e2, replacing them if they exist.
+//
+// Build survey for a recording from a *clone* at the commit, not a git worktree: hatch-vcs needs a real
+// .git in the build context.
 
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { DEMO_END, DEMO_START, demoTable } from "./demo-table.mjs";
+import { demoTable, spliceDemoTable } from "./demo-table.mjs";
+import { kitDir } from "./kit-dir.mjs";
+import { writeTogether } from "./write-together.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
+// Node calls the API itself, so this is the suite-wide server URL, not the browser's ARGUS_SURVEY_BROWSER_URL.
 const api = (process.env.ARGUS_SURVEY_URL ?? "http://localhost:8107").replace(/\/+$/, "");
 const commit = process.env.SURVEY_COMMIT ?? "";
 if (!/^[0-9a-f]{40}$/.test(commit)) throw new Error("SURVEY_COMMIT must be the full sha the API was built from");
@@ -55,11 +61,10 @@ async function step(job, name, body) {
 }
 
 const health = await getJson("/health");
-if (health.read_only) throw new Error("the API is read-only: start it with SURVEY_ALLOW_PROCESS=1");
+if (health.read_only) throw new Error("the API is read-only: start it with ARGUS_SURVEY_ALLOW_PROCESS=1");
 const inputs = await getJson("/inputs");
-const e1 = inputs.points.find((p) => p.endsWith("site-e1.laz"));
-if (!e1) throw new Error("no demo kit under the data root: run `make demo-data`");
-const dir = e1.slice(0, -"site-e1.laz".length);
+const dir = kitDir(inputs.points);
+if (dir === null) throw new Error("no demo kit under the data root: run `make demo-data`");
 
 const pipeline = (file) => ({ inputs: [dir + file], t_srs: KIT_CRS, force: true, res: 0.5, interval: 0.5 });
 const stockpile = { polygon: `${dir}stockpile.geojson`, base: "plane", surface: "dsm" };
@@ -90,18 +95,19 @@ const record = {
 };
 if (j2.package_version !== record.survey.version) throw new Error("the two epochs were processed by different survey versions");
 
-await writeFile(join(root, "schema", "demo-record.json"), `${JSON.stringify(record, null, 2)}\n`);
-
+// Every check before the first write, and the writes staged together: the record, the pin's version and the README
+// table change together or not at all.
+const readmePath = join(root, "README.md");
+const readme = spliceDemoTable(await readFile(readmePath, "utf8"), demoTable(record));
 const pinsPath = join(root, "schema", "pins.json");
 const pins = JSON.parse(await readFile(pinsPath, "utf8"));
 pins.survey.version = record.survey.version;
-await writeFile(pinsPath, `${JSON.stringify(pins, null, 2)}\n`);
 
-const readmePath = join(root, "README.md");
-const readme = await readFile(readmePath, "utf8");
-const [before, rest] = readme.split(DEMO_START);
-if (rest === undefined || !rest.includes(DEMO_END)) throw new Error(`README.md lacks the ${DEMO_START} … ${DEMO_END} markers`);
-await writeFile(readmePath, before + demoTable(record) + rest.slice(rest.indexOf(DEMO_END) + DEMO_END.length));
+await writeTogether([
+  [join(root, "schema", "demo-record.json"), `${JSON.stringify(record, null, 2)}\n`],
+  [pinsPath, `${JSON.stringify(pins, null, 2)}\n`],
+  [readmePath, readme],
+]);
 
 console.log(`Recorded against argus-survey ${record.survey.version} @ ${commit.slice(0, 7)}.`);
 

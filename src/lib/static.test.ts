@@ -33,7 +33,12 @@ describe("static demo api", () => {
     expect(health.read_only).toBe(true);
     expect((await api.getDoctor()).ok).toBe(true);
     expect((await api.getInputs()).points.length).toBeGreaterThan(0);
-    const [job] = await api.listJobs();
+    const jobs = await api.listJobs();
+    const [job] = jobs;
+    // Audit pack-argus-sightline-2c2cd84440: the tape cache must not hand out the same array a caller can sort.
+    expect(jobs).not.toBe(await api.listJobs());
+    jobs.pop();
+    expect(await api.listJobs()).toHaveLength(1);
     const sidecar = (await api.getJob(job.job_id))!;
     expect(sidecar.steps_done).toContain("volume");
     expect(await api.getJob("not-recorded")).toBeNull();

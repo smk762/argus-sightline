@@ -138,6 +138,17 @@ describe("renderSurveyDoc", () => {
     expect(renderSurveyDoc("## See [Datums](datums.md)\n", "docs/x.md")).toContain('<h2 id="see-datums">');
   });
 
+  // Audit pack-argus-sightline-ff20a1c892: the slug came from the raw markdown, so marks, tags and images leaked in.
+  it("slugs a heading's rendered text, as GitHub does", () => {
+    const id = (h: string) => renderSurveyDoc(`## ${h}\n`, "docs/x.md").match(/id="([^"]*)"/)?.[1];
+    expect(id("_foo_ bar")).toBe("foo-bar");
+    expect(id("**Bold** and ~~gone~~")).toBe("bold-and-gone");
+    expect(id("<code>x</code> y")).toBe("x-y");
+    expect(id("![logo](logo.png) Title")).toBe("title");
+    expect(id("[![badge](b.svg)](https://ci) CI")).toBe("ci");
+    expect(id("A & B \\_c")).toBe("a--b-_c");
+  });
+
   it("drops raw HTML and unsafe links, keeping their text", () => {
     const html = renderSurveyDoc('<script>alert(1)</script>\n\nA <b onclick="x">b</b> [c](javascript:alert(1))\n', "README.md");
     expect(html).toBe("<p>A b c</p>\n");
@@ -152,6 +163,18 @@ describe("renderSurveyDoc", () => {
     const html = renderSurveyDoc("[out](https://www.ahn.nl/) [in](datums.md#why-red)\n", "docs/methods.md");
     expect(html).toContain('<a href="https://www.ahn.nl/" target="_blank" rel="noopener noreferrer">out');
     expect(html).toContain('<a href="/docs/survey/datums#why-red">in</a>');
+  });
+
+  // survey's README opens with badges: an off-site image inside a link. As a link of its own it nested one <a>
+  // in another, and the browser split them so the visible link went to the badge's SVG.
+  it("renders an off-site image inside a link as the link's text, never a nested link", () => {
+    const html = renderSurveyDoc("[![Docs](https://img.shields.io/badge/docs-x.svg)](https://docs.dragonhound.dev/)\n", "README.md");
+    expect(html).toBe(
+      '<p><a href="https://docs.dragonhound.dev/" target="_blank" rel="noopener noreferrer">Docs<span class="sr-only"> (opens in new tab)</span></a></p>\n',
+    );
+    const readme = renderSurveyDoc(read("README.md"), "README.md");
+    expect(readme).not.toMatch(/<a [^>]*>(?:(?!<\/a>)[\s\S])*<a /);
+    expect(readme).not.toContain("img.shields.io");
   });
 
   it("puts tables in their own scroll box and serves images locally", () => {

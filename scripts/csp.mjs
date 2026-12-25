@@ -24,10 +24,13 @@
 //
 //   node scripts/csp.mjs [outDir]   (run by `npm run build:pages`)
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const INLINE_SCRIPT = /<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
+// A script with a `src` attribute is external. Only `src` itself: `data-src` and the like don't make a script external,
+// so a `src` that follows a `-` or a word character is part of another attribute's name.
+const INLINE_SCRIPT = /<script\b(?![^>]*(?<![\w-])src\s*=)[^>]*>([\s\S]*?)<\/script>/gi;
 
 /** @param {string} html @returns {string[]} CSP hash sources for each non-empty inline script. */
 export function inlineScriptHashes(html) {
@@ -38,17 +41,36 @@ export function inlineScriptHashes(html) {
   return [...hashes];
 }
 
-/** @param {string | undefined} url @returns {string} The tape URL, which must be a same-origin path. */
+/**
+ * @param {string | undefined} url @returns {string} The tape URL, which must be a same-origin path below the site root.
+ * Judged as a browser resolves it, and any backslash refused: a browser reads `/\evil.example` as `//evil.example`,
+ * another origin. The root itself is refused: the tape's sandboxed policy in _headers would then cover every page.
+ */
 export function sameOriginTape(url) {
-  if (url && /^[a-z][a-z0-9+.-]*:|^\/\//i.test(url)) throw new Error(`csp: NEXT_PUBLIC_SIGHTLINE_TAPE_URL must be a path on this site, not ${url}`);
-  return url || "/data-tape";
+  if (!url) return "/data-tape";
+  const site = "https://site.invalid";
+  let path = null;
+  try {
+    const resolved = new URL(url, site);
+    if (resolved.origin === site) path = resolved.pathname;
+  } catch {
+    // Not a URL a browser could fetch: refused below.
+  }
+  if (path === null || /\\/.test(url)) throw new Error(`csp: NEXT_PUBLIC_SIGHTLINE_TAPE_URL must be a path on this site, not ${url}`);
+  if (path.replace(/\/+$/, "") === "") throw new Error(`csp: NEXT_PUBLIC_SIGHTLINE_TAPE_URL must be below the site root, not ${url}`);
+  // The resolved pathname, not the raw input: `_headers` and the tape-directory exclusion need a leading `/` and no query.
+  return path;
 }
+
+// Cloudflare Web Analytics is on for the zone: Cloudflare adds its beacon tag at the edge, and the
+// tag loads this one script. It reports to this site's own /cdn-cgi/rum, so connect-src is unchanged.
+const BEACON = "https://static.cloudflareinsights.com";
 
 /** @param {string[]} hashes */
 export function policy(hashes) {
   return [
     "default-src 'self'",
-    `script-src 'self' 'wasm-unsafe-eval' ${hashes.join(" ")}`.trim(),
+    `script-src 'self' ${BEACON} 'wasm-unsafe-eval' ${hashes.join(" ")}`.trim(),
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' blob: data:",
     "connect-src 'self'",
@@ -106,7 +128,9 @@ function htmlFiles(dir, tapeDir) {
     .filter((f) => !relative(dir, f).startsWith(tapeDir + sep));
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// Run only when node was asked to run this file. Real paths on both sides: import.meta.url has symlinks resolved
+// and argv[1] does not, so through a symlinked checkout a plain compare skips main() and exits 0, a silent pass.
+if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) {
   const out = process.argv[2] ?? "out";
   if (process.env.NEXT_PUBLIC_SIGHTLINE_STATIC !== "1" && process.env.SIGHTLINE_STATIC !== "1") {
     console.log("csp: skipped (not the static demo build)");

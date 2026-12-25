@@ -4,8 +4,9 @@
  * reaches an argus-survey server. Running a step replays the recording's events for it.
  */
 
-import type { DoneEvent, HealthInfo, JobDigest, JobSidecar, RasterView } from "@/lib/generated/survey";
+import type { DoneEvent, ErrorEvent, HealthInfo, JobDigest, JobSidecar, RasterView } from "@/lib/generated/survey";
 import { tapeBase } from "@/lib/demo";
+import { StepFailed } from "@/lib/stepFailed";
 import { eventsFor, parseTape, replaySchedule, tapePath, type Tape } from "@/lib/tape";
 import type { SurveyEvent } from "@/lib/surveyApi";
 
@@ -51,7 +52,7 @@ export async function health(): Promise<HealthInfo> {
 
 export const doctor = <T>() => fetchJson<T>("doctor.json");
 export const inputs = <T>() => fetchJson<T>("inputs.json");
-export const jobs = async (): Promise<JobDigest[]> => (await fetchJson<{ jobs: JobDigest[] }>("jobs.json")).jobs;
+export const jobs = async (): Promise<JobDigest[]> => [...(await fetchJson<{ jobs: JobDigest[] }>("jobs.json")).jobs];
 
 /** The sidecar, or null for a job the recording does not have (the page then shows a new, empty job). */
 export async function job(id: string): Promise<JobSidecar | null> {
@@ -116,6 +117,7 @@ export async function replayStep(id: string, step: string, onEvent: (e: SurveyEv
     clock = at[i];
     signal?.throwIfAborted();
     onEvent({ event: e.event, data: e.data } as SurveyEvent);
+    if (e.event === "error") throw new StepFailed(e.data as ErrorEvent);
     if (e.event === "done") done = e.data as DoneEvent;
   }
   if (!done) throw new NotRecorded(step);

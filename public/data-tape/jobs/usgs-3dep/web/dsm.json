@@ -1,7 +1,7 @@
 {
  "kind": "dsm",
- "png": "dsm.c0d9a624ad3b8513.v2.png",
- "url": "jobs/usgs-3dep/web/dsm.c0d9a624ad3b8513.v2.png",
+ "png": "dsm.e35e863ed35cc918.v2.png",
+ "url": "jobs/usgs-3dep/web/dsm.e35e863ed35cc918.v2.png",
  "coordinates": [
   [
    -117.991768,
@@ -22,7 +22,7 @@
  ],
  "range": [
   53.860000610352,
-  107.27097320557
+  107.27101135254
  ],
  "ramp": "terrain"
 }

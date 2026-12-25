@@ -1,9 +1,9 @@
 {
  "tape": 1,
- "recorded_at": "2026-11-19T10:44:02Z",
+ "recorded_at": "2026-12-02T13:41:17Z",
  "survey": {
-  "commit": "340f302198395d1858c9e2af99a538771a818aa9",
-  "version": "0.1.0rc2.dev77+g340f30219"
+  "commit": "5e2c1b1287d234aca073fb13d9893399668f140d",
+  "version": "0.1.dev113+g5e2c1b128"
  },
  "job": "usgs-3dep",
  "runs": [
@@ -22,7 +22,7 @@
    },
    "events": [
     {
-     "t": 6,
+     "t": 11,
      "event": "start",
      "data": {
       "job": "usgs-3dep",
@@ -30,7 +30,7 @@
      }
     },
     {
-     "t": 6,
+     "t": 11,
      "event": "step",
      "data": {
       "step": "ingest",
@@ -38,117 +38,117 @@
      }
     },
     {
-     "t": 46,
+     "t": 102,
      "event": "command",
      "data": {
       "index": 1,
       "step": "ingest",
       "tool": "pdal",
-      "seconds": 0.039,
+      "seconds": 0.089,
       "returncode": 0
      }
     },
     {
-     "t": 74,
+     "t": 144,
      "event": "command",
      "data": {
       "index": 2,
       "step": "ingest",
       "tool": "projinfo",
-      "seconds": 0.022,
+      "seconds": 0.036,
       "returncode": 0
      }
     },
     {
-     "t": 95,
+     "t": 168,
      "event": "command",
      "data": {
       "index": 3,
       "step": "ingest",
       "tool": "projinfo",
-      "seconds": 0.02,
+      "seconds": 0.023,
       "returncode": 0
      }
     },
     {
-     "t": 183,
+     "t": 321,
      "event": "command",
      "data": {
       "index": 4,
       "step": "ingest",
       "tool": "gdaltransform",
-      "seconds": 0.087,
+      "seconds": 0.152,
       "returncode": 0
      }
     },
     {
-     "t": 454,
+     "t": 612,
      "event": "command",
      "data": {
       "index": 5,
       "step": "ingest",
       "tool": "projinfo",
-      "seconds": 0.27,
+      "seconds": 0.29,
       "returncode": 0
      }
     },
     {
-     "t": 1313,
+     "t": 1507,
      "event": "command",
      "data": {
       "index": 6,
       "step": "ingest",
       "tool": "pdal",
-      "seconds": 0.858,
+      "seconds": 0.892,
       "returncode": 0
      }
     },
     {
-     "t": 2563,
+     "t": 2873,
      "event": "command",
      "data": {
       "index": 7,
       "step": "ingest",
       "tool": "untwine",
-      "seconds": 1.249,
+      "seconds": 1.364,
       "returncode": 0
      }
     },
     {
-     "t": 2692,
+     "t": 3040,
      "event": "command",
      "data": {
       "index": 8,
       "step": "ingest",
       "tool": "pdal",
-      "seconds": 0.127,
+      "seconds": 0.166,
       "returncode": 0
      }
     },
     {
-     "t": 2714,
+     "t": 3069,
      "event": "command",
      "data": {
       "index": 9,
       "step": "ingest",
       "tool": "projinfo",
-      "seconds": 0.021,
+      "seconds": 0.028,
       "returncode": 0
      }
     },
     {
-     "t": 2775,
+     "t": 3139,
      "event": "command",
      "data": {
       "index": 10,
       "step": "ingest",
       "tool": "projinfo",
-      "seconds": 0.061,
+      "seconds": 0.069,
       "returncode": 0
      }
     },
     {
-     "t": 2784,
+     "t": 3148,
      "event": "command",
      "data": {
       "index": 11,
@@ -159,7 +159,7 @@
      }
     },
     {
-     "t": 2793,
+     "t": 3157,
      "event": "command",
      "data": {
       "index": 12,
@@ -170,18 +170,18 @@
      }
     },
     {
-     "t": 2808,
+     "t": 3176,
      "event": "command",
      "data": {
       "index": 13,
       "step": "ingest",
       "tool": "projinfo",
-      "seconds": 0.015,
+      "seconds": 0.018,
       "returncode": 0
      }
     },
     {
-     "t": 2825,
+     "t": 3192,
      "event": "command",
      "data": {
       "index": 14,
@@ -192,7 +192,7 @@
      }
     },
     {
-     "t": 2857,
+     "t": 3224,
      "event": "command",
      "data": {
       "index": 15,
@@ -203,41 +203,41 @@
      }
     },
     {
-     "t": 2867,
+     "t": 3236,
      "event": "command",
      "data": {
       "index": 16,
       "step": "ingest",
       "tool": "cct",
-      "seconds": 0.01,
+      "seconds": 0.012,
       "returncode": 0
      }
     },
     {
-     "t": 2869,
+     "t": 3238,
      "event": "warning",
      "data": {
       "message": "Vertical datum ASSUMED, not read from the data: --assume-vertical EPSG:5703: the input declares no vertical datum; the user stated its heights are NAVD88 height"
      }
     },
     {
-     "t": 2869,
+     "t": 3239,
      "event": "warning",
      "data": {
       "message": "The transformation used (Inverse of Popular Visualisation Pseudo-Mercator + Inverse of NAD83(2011) to WGS 84 (1) + UTM zone 11N) is only accurate to ~2.0 m — not survey grade"
      }
     },
     {
-     "t": 2869,
+     "t": 3239,
      "event": "step",
      "data": {
       "step": "ingest",
       "state": "done",
-      "seconds": 2.864
+      "seconds": 3.228
      }
     },
     {
-     "t": 2870,
+     "t": 3239,
      "event": "step",
      "data": {
       "step": "qa",
@@ -245,416 +245,416 @@
      }
     },
     {
-     "t": 3210,
+     "t": 3612,
      "event": "command",
      "data": {
       "index": 17,
       "step": "qa",
       "tool": "pdal",
-      "seconds": 0.339,
+      "seconds": 0.371,
       "returncode": 0
      }
     },
     {
-     "t": 3252,
+     "t": 3655,
      "event": "command",
      "data": {
       "index": 18,
       "step": "qa",
       "tool": "ogr2ogr",
-      "seconds": 0.039,
+      "seconds": 0.04,
       "returncode": 0
      }
     },
     {
-     "t": 3289,
+     "t": 3696,
      "event": "command",
      "data": {
       "index": 19,
       "step": "qa",
       "tool": "gdal_rasterize",
-      "seconds": 0.036,
+      "seconds": 0.04,
       "returncode": 0
      }
     },
     {
-     "t": 3349,
+     "t": 3760,
      "event": "command",
      "data": {
       "index": 20,
       "step": "qa",
       "tool": "gdal",
-      "seconds": 0.06,
+      "seconds": 0.063,
       "returncode": 0
      }
     },
     {
-     "t": 3452,
+     "t": 3868,
      "event": "command",
      "data": {
       "index": 21,
       "step": "qa",
       "tool": "gdal",
-      "seconds": 0.102,
+      "seconds": 0.106,
       "returncode": 0
      }
     },
     {
-     "t": 3551,
+     "t": 3973,
      "event": "command",
      "data": {
       "index": 22,
       "step": "qa",
-      "tool": "gdalinfo",
-      "seconds": 0.098,
-      "returncode": 0
-     }
-    },
-    {
-     "t": 3608,
-     "event": "command",
-     "data": {
-      "index": 23,
-      "step": "qa",
-      "tool": "gdal_translate",
-      "seconds": 0.056,
-      "returncode": 0
-     }
-    },
-    {
-     "t": 3723,
-     "event": "command",
-     "data": {
-      "index": 24,
-      "step": "qa",
-      "tool": "gdal",
-      "seconds": 0.075,
-      "returncode": 0
-     }
-    },
-    {
-     "t": 3808,
-     "event": "command",
-     "data": {
-      "index": 25,
-      "step": "qa",
-      "tool": "gdal",
-      "seconds": 0.085,
-      "returncode": 0
-     }
-    },
-    {
-     "t": 6187,
-     "event": "command",
-     "data": {
-      "index": 26,
-      "step": "qa",
-      "tool": "pdal",
-      "seconds": 2.376,
-      "returncode": 0
-     }
-    },
-    {
-     "t": 6191,
-     "event": "warning",
-     "data": {
-      "message": "6.0% of the covered area is below the density threshold (25% of the median density (5.00 pts/m²))"
-     }
-    },
-    {
-     "t": 6193,
-     "event": "step",
-     "data": {
-      "step": "qa",
-      "state": "done",
-      "seconds": 3.321
-     }
-    },
-    {
-     "t": 6193,
-     "event": "step",
-     "data": {
-      "step": "ground",
-      "state": "start"
-     }
-    },
-    {
-     "t": 9042,
-     "event": "command",
-     "data": {
-      "index": 27,
-      "step": "ground",
-      "tool": "pdal",
-      "seconds": 2.847,
-      "returncode": 0
-     }
-    },
-    {
-     "t": 9162,
-     "event": "command",
-     "data": {
-      "index": 28,
-      "step": "ground",
-      "tool": "pdal",
-      "seconds": 0.118,
-      "returncode": 0
-     }
-    },
-    {
-     "t": 10438,
-     "event": "command",
-     "data": {
-      "index": 29,
-      "step": "ground",
-      "tool": "untwine",
-      "seconds": 1.275,
-      "returncode": 0
-     }
-    },
-    {
-     "t": 10691,
-     "event": "command",
-     "data": {
-      "index": 30,
-      "step": "ground",
-      "tool": "pdal",
-      "seconds": 0.251,
-      "returncode": 0
-     }
-    },
-    {
-     "t": 10694,
-     "event": "step",
-     "data": {
-      "step": "ground",
-      "state": "done",
-      "seconds": 4.5
-     }
-    },
-    {
-     "t": 10694,
-     "event": "step",
-     "data": {
-      "step": "surfaces",
-      "state": "start"
-     }
-    },
-    {
-     "t": 10733,
-     "event": "command",
-     "data": {
-      "index": 31,
-      "step": "surfaces",
-      "tool": "gdal_rasterize",
-      "seconds": 0.038,
-      "returncode": 0
-     }
-    },
-    {
-     "t": 10795,
-     "event": "command",
-     "data": {
-      "index": 32,
-      "step": "surfaces",
-      "tool": "gdal",
-      "seconds": 0.061,
-      "returncode": 0
-     }
-    },
-    {
-     "t": 11239,
-     "event": "command",
-     "data": {
-      "index": 33,
-      "step": "surfaces",
-      "tool": "pdal",
-      "seconds": 0.442,
-      "returncode": 0
-     }
-    },
-    {
-     "t": 11703,
-     "event": "command",
-     "data": {
-      "index": 34,
-      "step": "surfaces",
-      "tool": "pdal",
-      "seconds": 0.462,
-      "returncode": 0
-     }
-    },
-    {
-     "t": 12430,
-     "event": "command",
-     "data": {
-      "index": 35,
-      "step": "surfaces",
-      "tool": "pdal",
-      "seconds": 0.724,
-      "returncode": 0
-     }
-    },
-    {
-     "t": 12553,
-     "event": "command",
-     "data": {
-      "index": 36,
-      "step": "surfaces",
-      "tool": "pdal",
-      "seconds": 0.121,
-      "returncode": 0
-     }
-    },
-    {
-     "t": 12913,
-     "event": "command",
-     "data": {
-      "index": 37,
-      "step": "surfaces",
-      "tool": "pdal",
-      "seconds": 0.357,
-      "returncode": 0
-     }
-    },
-    {
-     "t": 12982,
-     "event": "command",
-     "data": {
-      "index": 38,
-      "step": "surfaces",
-      "tool": "gdal",
-      "seconds": 0.066,
-      "returncode": 0
-     }
-    },
-    {
-     "t": 13087,
-     "event": "command",
-     "data": {
-      "index": 39,
-      "step": "surfaces",
-      "tool": "gdal",
-      "seconds": 0.103,
-      "returncode": 0
-     }
-    },
-    {
-     "t": 13187,
-     "event": "command",
-     "data": {
-      "index": 40,
-      "step": "surfaces",
-      "tool": "gdalinfo",
-      "seconds": 0.099,
-      "returncode": 0
-     }
-    },
-    {
-     "t": 13291,
-     "event": "command",
-     "data": {
-      "index": 41,
-      "step": "surfaces",
-      "tool": "gdalinfo",
-      "seconds": 0.102,
-      "returncode": 0
-     }
-    },
-    {
-     "t": 13407,
-     "event": "command",
-     "data": {
-      "index": 42,
-      "step": "surfaces",
-      "tool": "gdal",
-      "seconds": 0.111,
-      "returncode": 0
-     }
-    },
-    {
-     "t": 13513,
-     "event": "command",
-     "data": {
-      "index": 43,
-      "step": "surfaces",
       "tool": "gdalinfo",
       "seconds": 0.104,
       "returncode": 0
      }
     },
     {
-     "t": 13625,
+     "t": 4034,
+     "event": "command",
+     "data": {
+      "index": 23,
+      "step": "qa",
+      "tool": "gdal_translate",
+      "seconds": 0.059,
+      "returncode": 0
+     }
+    },
+    {
+     "t": 4136,
+     "event": "command",
+     "data": {
+      "index": 24,
+      "step": "qa",
+      "tool": "gdal",
+      "seconds": 0.076,
+      "returncode": 0
+     }
+    },
+    {
+     "t": 4225,
+     "event": "command",
+     "data": {
+      "index": 25,
+      "step": "qa",
+      "tool": "gdal",
+      "seconds": 0.088,
+      "returncode": 0
+     }
+    },
+    {
+     "t": 6606,
+     "event": "command",
+     "data": {
+      "index": 26,
+      "step": "qa",
+      "tool": "pdal",
+      "seconds": 2.378,
+      "returncode": 0
+     }
+    },
+    {
+     "t": 6613,
+     "event": "warning",
+     "data": {
+      "message": "6.1% of the covered area is below the density threshold (25% of the median density (5.00 pts/m²))"
+     }
+    },
+    {
+     "t": 6615,
+     "event": "step",
+     "data": {
+      "step": "qa",
+      "state": "done",
+      "seconds": 3.374
+     }
+    },
+    {
+     "t": 6616,
+     "event": "step",
+     "data": {
+      "step": "ground",
+      "state": "start"
+     }
+    },
+    {
+     "t": 9719,
+     "event": "command",
+     "data": {
+      "index": 27,
+      "step": "ground",
+      "tool": "pdal",
+      "seconds": 3.102,
+      "returncode": 0
+     }
+    },
+    {
+     "t": 9857,
+     "event": "command",
+     "data": {
+      "index": 28,
+      "step": "ground",
+      "tool": "pdal",
+      "seconds": 0.136,
+      "returncode": 0
+     }
+    },
+    {
+     "t": 11201,
+     "event": "command",
+     "data": {
+      "index": 29,
+      "step": "ground",
+      "tool": "untwine",
+      "seconds": 1.343,
+      "returncode": 0
+     }
+    },
+    {
+     "t": 11471,
+     "event": "command",
+     "data": {
+      "index": 30,
+      "step": "ground",
+      "tool": "pdal",
+      "seconds": 0.268,
+      "returncode": 0
+     }
+    },
+    {
+     "t": 11474,
+     "event": "step",
+     "data": {
+      "step": "ground",
+      "state": "done",
+      "seconds": 4.858
+     }
+    },
+    {
+     "t": 11474,
+     "event": "step",
+     "data": {
+      "step": "surfaces",
+      "state": "start"
+     }
+    },
+    {
+     "t": 11523,
+     "event": "command",
+     "data": {
+      "index": 31,
+      "step": "surfaces",
+      "tool": "gdal_rasterize",
+      "seconds": 0.047,
+      "returncode": 0
+     }
+    },
+    {
+     "t": 11593,
+     "event": "command",
+     "data": {
+      "index": 32,
+      "step": "surfaces",
+      "tool": "gdal",
+      "seconds": 0.07,
+      "returncode": 0
+     }
+    },
+    {
+     "t": 12144,
+     "event": "command",
+     "data": {
+      "index": 33,
+      "step": "surfaces",
+      "tool": "pdal",
+      "seconds": 0.549,
+      "returncode": 0
+     }
+    },
+    {
+     "t": 12698,
+     "event": "command",
+     "data": {
+      "index": 34,
+      "step": "surfaces",
+      "tool": "pdal",
+      "seconds": 0.553,
+      "returncode": 0
+     }
+    },
+    {
+     "t": 13463,
+     "event": "command",
+     "data": {
+      "index": 35,
+      "step": "surfaces",
+      "tool": "pdal",
+      "seconds": 0.763,
+      "returncode": 0
+     }
+    },
+    {
+     "t": 13588,
+     "event": "command",
+     "data": {
+      "index": 36,
+      "step": "surfaces",
+      "tool": "pdal",
+      "seconds": 0.123,
+      "returncode": 0
+     }
+    },
+    {
+     "t": 13955,
+     "event": "command",
+     "data": {
+      "index": 37,
+      "step": "surfaces",
+      "tool": "pdal",
+      "seconds": 0.365,
+      "returncode": 0
+     }
+    },
+    {
+     "t": 14040,
+     "event": "command",
+     "data": {
+      "index": 38,
+      "step": "surfaces",
+      "tool": "gdal",
+      "seconds": 0.083,
+      "returncode": 0
+     }
+    },
+    {
+     "t": 14159,
+     "event": "command",
+     "data": {
+      "index": 39,
+      "step": "surfaces",
+      "tool": "gdal",
+      "seconds": 0.118,
+      "returncode": 0
+     }
+    },
+    {
+     "t": 14274,
+     "event": "command",
+     "data": {
+      "index": 40,
+      "step": "surfaces",
+      "tool": "gdalinfo",
+      "seconds": 0.113,
+      "returncode": 0
+     }
+    },
+    {
+     "t": 14390,
+     "event": "command",
+     "data": {
+      "index": 41,
+      "step": "surfaces",
+      "tool": "gdalinfo",
+      "seconds": 0.114,
+      "returncode": 0
+     }
+    },
+    {
+     "t": 14508,
+     "event": "command",
+     "data": {
+      "index": 42,
+      "step": "surfaces",
+      "tool": "gdal",
+      "seconds": 0.113,
+      "returncode": 0
+     }
+    },
+    {
+     "t": 14616,
+     "event": "command",
+     "data": {
+      "index": 43,
+      "step": "surfaces",
+      "tool": "gdalinfo",
+      "seconds": 0.107,
+      "returncode": 0
+     }
+    },
+    {
+     "t": 14744,
      "event": "command",
      "data": {
       "index": 44,
       "step": "surfaces",
       "tool": "gdalinfo",
-      "seconds": 0.111,
+      "seconds": 0.125,
       "returncode": 0
      }
     },
     {
-     "t": 13745,
+     "t": 14894,
      "event": "command",
      "data": {
       "index": 45,
       "step": "surfaces",
       "tool": "gdal",
-      "seconds": 0.116,
+      "seconds": 0.146,
       "returncode": 0
      }
     },
     {
-     "t": 13847,
+     "t": 15003,
      "event": "command",
      "data": {
       "index": 46,
       "step": "surfaces",
       "tool": "gdalinfo",
-      "seconds": 0.1,
+      "seconds": 0.107,
       "returncode": 0
      }
     },
     {
-     "t": 13951,
+     "t": 15122,
      "event": "command",
      "data": {
       "index": 47,
       "step": "surfaces",
       "tool": "gdalinfo",
-      "seconds": 0.102,
+      "seconds": 0.117,
       "returncode": 0
      }
     },
     {
-     "t": 13953,
+     "t": 15125,
      "event": "warning",
      "data": {
       "message": "CHM has 29.4% voids inside the coverage (sparse bins: try --chm-method radius or a coarser --res)"
      }
     },
     {
-     "t": 14023,
+     "t": 15208,
      "event": "command",
      "data": {
       "index": 48,
       "step": "surfaces",
       "tool": "gdaldem",
-      "seconds": 0.068,
+      "seconds": 0.082,
       "returncode": 0
      }
     },
     {
-     "t": 14026,
+     "t": 15210,
      "event": "step",
      "data": {
       "step": "surfaces",
       "state": "done",
-      "seconds": 3.331
+      "seconds": 3.735
      }
     },
     {
-     "t": 14026,
+     "t": 15210,
      "event": "step",
      "data": {
       "step": "contours",
@@ -662,60 +662,60 @@
      }
     },
     {
-     "t": 14108,
+     "t": 15316,
      "event": "command",
      "data": {
       "index": 49,
       "step": "contours",
       "tool": "gdal_contour",
-      "seconds": 0.08,
+      "seconds": 0.104,
       "returncode": 0
      }
     },
     {
-     "t": 14167,
+     "t": 15382,
      "event": "command",
      "data": {
       "index": 50,
       "step": "contours",
       "tool": "ogr2ogr",
-      "seconds": 0.058,
+      "seconds": 0.065,
       "returncode": 0
      }
     },
     {
-     "t": 14281,
+     "t": 15508,
      "event": "command",
      "data": {
       "index": 51,
       "step": "contours",
       "tool": "ogr2ogr",
-      "seconds": 0.111,
+      "seconds": 0.124,
       "returncode": 0
      }
     },
     {
-     "t": 14316,
+     "t": 15552,
      "event": "command",
      "data": {
       "index": 52,
       "step": "contours",
       "tool": "ogrinfo",
-      "seconds": 0.034,
+      "seconds": 0.042,
       "returncode": 0
      }
     },
     {
-     "t": 14319,
+     "t": 15556,
      "event": "step",
      "data": {
       "step": "contours",
       "state": "done",
-      "seconds": 0.293
+      "seconds": 0.344
      }
     },
     {
-     "t": 14320,
+     "t": 15556,
      "event": "step",
      "data": {
       "step": "report",
@@ -723,55 +723,55 @@
      }
     },
     {
-     "t": 14374,
+     "t": 15622,
      "event": "command",
      "data": {
       "index": 53,
       "step": "report",
       "tool": "gdaldem",
-      "seconds": 0.053,
+      "seconds": 0.064,
       "returncode": 0
      }
     },
     {
-     "t": 14465,
+     "t": 15725,
      "event": "command",
      "data": {
       "index": 54,
       "step": "report",
       "tool": "gdal_translate",
-      "seconds": 0.09,
+      "seconds": 0.102,
       "returncode": 0
      }
     },
     {
-     "t": 14566,
+     "t": 15830,
      "event": "command",
      "data": {
       "index": 55,
       "step": "report",
       "tool": "gdal_translate",
-      "seconds": 0.097,
+      "seconds": 0.101,
       "returncode": 0
      }
     },
     {
-     "t": 14575,
+     "t": 15842,
      "event": "step",
      "data": {
       "step": "report",
       "state": "done",
-      "seconds": 0.254
+      "seconds": 0.286
      }
     },
     {
-     "t": 14575,
+     "t": 15843,
      "event": "done",
      "data": {
       "job": "usgs-3dep",
       "step": "run",
       "result": {
-       "result": "<argus_survey.jobs.Job object at 0x7fa4e538e210>"
+       "result": "<argus_survey.jobs.Job object at 0x79fa66c73c50>"
       },
       "products": [
        "boundary",
@@ -795,7 +795,7 @@
       "warnings": [
        "Vertical datum ASSUMED, not read from the data: --assume-vertical EPSG:5703: the input declares no vertical datum; the user stated its heights are NAVD88 height",
        "The transformation used (Inverse of Popular Visualisation Pseudo-Mercator + Inverse of NAD83(2011) to WGS 84 (1) + UTM zone 11N) is only accurate to ~2.0 m — not survey grade",
-       "6.0% of the covered area is below the density threshold (25% of the median density (5.00 pts/m²))",
+       "6.1% of the covered area is below the density threshold (25% of the median density (5.00 pts/m²))",
        "CHM has 29.4% voids inside the coverage (sparse bins: try --chm-method radius or a coarser --res)"
       ]
      }
@@ -813,7 +813,7 @@
    },
    "events": [
     {
-     "t": 5,
+     "t": 9,
      "event": "start",
      "data": {
       "job": "usgs-3dep",
@@ -821,29 +821,29 @@
      }
     },
     {
-     "t": 40,
+     "t": 47,
      "event": "command",
      "data": {
       "index": 56,
       "step": "volume",
       "tool": "ogrinfo",
-      "seconds": 0.033,
+      "seconds": 0.036,
       "returncode": 0
      }
     },
     {
-     "t": 90,
+     "t": 99,
      "event": "command",
      "data": {
       "index": 57,
       "step": "volume",
       "tool": "ogr2ogr",
-      "seconds": 0.048,
+      "seconds": 0.05,
       "returncode": 0
      }
     },
     {
-     "t": 90,
+     "t": 99,
      "event": "step",
      "data": {
       "step": "volume",
@@ -851,104 +851,104 @@
      }
     },
     {
-     "t": 151,
+     "t": 165,
      "event": "command",
      "data": {
       "index": 58,
       "step": "volume",
       "tool": "gdal_translate",
-      "seconds": 0.059,
+      "seconds": 0.064,
       "returncode": 0
      }
     },
     {
-     "t": 249,
+     "t": 278,
      "event": "command",
      "data": {
       "index": 59,
       "step": "volume",
       "tool": "gdalinfo",
-      "seconds": 0.096,
+      "seconds": 0.11,
       "returncode": 0
      }
     },
     {
-     "t": 380,
+     "t": 479,
      "event": "command",
      "data": {
       "index": 60,
       "step": "volume",
       "tool": "gdal",
-      "seconds": 0.128,
+      "seconds": 0.195,
       "returncode": 0
      }
     },
     {
-     "t": 444,
+     "t": 569,
      "event": "command",
      "data": {
       "index": 61,
       "step": "volume",
       "tool": "gdal_translate",
-      "seconds": 0.059,
+      "seconds": 0.088,
       "returncode": 0
      }
     },
     {
-     "t": 512,
+     "t": 675,
      "event": "command",
      "data": {
       "index": 62,
       "step": "volume",
       "tool": "gdal",
-      "seconds": 0.067,
+      "seconds": 0.104,
       "returncode": 0
      }
     },
     {
-     "t": 562,
+     "t": 734,
      "event": "command",
      "data": {
       "index": 63,
       "step": "volume",
       "tool": "ogr2ogr",
-      "seconds": 0.048,
+      "seconds": 0.057,
       "returncode": 0
      }
     },
     {
-     "t": 648,
+     "t": 828,
      "event": "command",
      "data": {
       "index": 64,
       "step": "volume",
       "tool": "gdal",
-      "seconds": 0.084,
+      "seconds": 0.092,
       "returncode": 0
      }
     },
     {
-     "t": 705,
+     "t": 894,
      "event": "command",
      "data": {
       "index": 65,
       "step": "volume",
       "tool": "gdal",
-      "seconds": 0.055,
+      "seconds": 0.064,
       "returncode": 0
      }
     },
     {
-     "t": 707,
+     "t": 897,
      "event": "step",
      "data": {
       "step": "volume",
       "state": "done",
-      "seconds": 0.616
+      "seconds": 0.797
      }
     },
     {
-     "t": 708,
+     "t": 898,
      "event": "done",
      "data": {
       "job": "usgs-3dep",
@@ -959,24 +959,24 @@
        "sign_convention": "above = surface above base (stockpile volume); below = surface below base",
        "res": 0.5,
        "surface_void_percent": {
-        "dsm": 0.782
+        "dsm": 0.789
        },
        "method": "per-cell (upper − lower) × cell area, summed separately for positive and negative cells; boundary cells weighted by the fraction inside the polygon (gdal raster zonal-stats --pixels fractional)",
        "zones": [
         {
          "name": "twin piles",
          "area_m2": 604.63,
-         "above_m3": 725.788,
-         "below_m3": 56.517,
-         "net_m3": 669.271,
+         "above_m3": 725.819,
+         "below_m3": 56.518,
+         "net_m3": 669.301,
          "area_above_m2": 396.77,
          "area_below_m2": 207.86,
          "void_percent": 0,
-         "base": "least-squares plane through 199 boundary heights: z = 57.854 + 0.01604·(E − 408734.526) + -0.03008·(N − 3772286.010)",
+         "base": "least-squares plane through 199 boundary heights: z = 57.854 + 0.01604·(E − 408734.526) + -0.03009·(N − 3772286.010)",
          "ground_area_m2": 604.997,
-         "ground_above_m3": 726.228,
-         "ground_below_m3": 56.551,
-         "ground_net_m3": 669.677,
+         "ground_above_m3": 726.259,
+         "ground_below_m3": 56.552,
+         "ground_net_m3": 669.707,
          "base_fit_rms_m": 0.6911,
          "boundary_samples": 199
         }
@@ -1008,7 +1008,7 @@
       "warnings": [
        "Vertical datum ASSUMED, not read from the data: --assume-vertical EPSG:5703: the input declares no vertical datum; the user stated its heights are NAVD88 height",
        "The transformation used (Inverse of Popular Visualisation Pseudo-Mercator + Inverse of NAD83(2011) to WGS 84 (1) + UTM zone 11N) is only accurate to ~2.0 m — not survey grade",
-       "6.0% of the covered area is below the density threshold (25% of the median density (5.00 pts/m²))",
+       "6.1% of the covered area is below the density threshold (25% of the median density (5.00 pts/m²))",
        "CHM has 29.4% voids inside the coverage (sparse bins: try --chm-method radius or a coarser --res)"
       ]
      }
@@ -1036,7 +1036,7 @@
    },
    "events": [
     {
-     "t": 3,
+     "t": 5,
      "event": "start",
      "data": {
       "job": "usgs-3dep",
@@ -1044,29 +1044,29 @@
      }
     },
     {
-     "t": 40,
+     "t": 42,
      "event": "command",
      "data": {
       "index": 66,
       "step": "profile",
       "tool": "ogrinfo",
-      "seconds": 0.035,
+      "seconds": 0.036,
       "returncode": 0
      }
     },
     {
-     "t": 89,
+     "t": 95,
      "event": "command",
      "data": {
       "index": 67,
       "step": "profile",
       "tool": "ogr2ogr",
-      "seconds": 0.048,
+      "seconds": 0.051,
       "returncode": 0
      }
     },
     {
-     "t": 89,
+     "t": 95,
      "event": "step",
      "data": {
       "step": "profile",
@@ -1074,60 +1074,60 @@
      }
     },
     {
-     "t": 192,
+     "t": 200,
      "event": "command",
      "data": {
       "index": 68,
       "step": "profile",
       "tool": "gdalinfo",
-      "seconds": 0.101,
+      "seconds": 0.102,
       "returncode": 0
      }
     },
     {
-     "t": 308,
+     "t": 354,
      "event": "command",
      "data": {
       "index": 69,
       "step": "profile",
       "tool": "gdal",
-      "seconds": 0.113,
+      "seconds": 0.151,
       "returncode": 0
      }
     },
     {
-     "t": 408,
+     "t": 489,
      "event": "command",
      "data": {
       "index": 70,
       "step": "profile",
       "tool": "gdalinfo",
-      "seconds": 0.095,
+      "seconds": 0.131,
       "returncode": 0
      }
     },
     {
-     "t": 525,
+     "t": 623,
      "event": "command",
      "data": {
       "index": 71,
       "step": "profile",
       "tool": "gdal",
-      "seconds": 0.114,
+      "seconds": 0.131,
       "returncode": 0
      }
     },
     {
-     "t": 533,
+     "t": 633,
      "event": "step",
      "data": {
       "step": "profile",
       "state": "done",
-      "seconds": 0.443
+      "seconds": 0.536
      }
     },
     {
-     "t": 533,
+     "t": 633,
      "event": "done",
      "data": {
       "job": "usgs-3dep",
@@ -1167,7 +1167,7 @@
       "warnings": [
        "Vertical datum ASSUMED, not read from the data: --assume-vertical EPSG:5703: the input declares no vertical datum; the user stated its heights are NAVD88 height",
        "The transformation used (Inverse of Popular Visualisation Pseudo-Mercator + Inverse of NAD83(2011) to WGS 84 (1) + UTM zone 11N) is only accurate to ~2.0 m — not survey grade",
-       "6.0% of the covered area is below the density threshold (25% of the median density (5.00 pts/m²))",
+       "6.1% of the covered area is below the density threshold (25% of the median density (5.00 pts/m²))",
        "CHM has 29.4% voids inside the coverage (sparse bins: try --chm-method radius or a coarser --res)"
       ]
      }
@@ -1196,49 +1196,49 @@
      }
     },
     {
-     "t": 62,
+     "t": 65,
      "event": "command",
      "data": {
       "index": 72,
       "step": "report",
       "tool": "gdaldem",
-      "seconds": 0.055,
+      "seconds": 0.057,
       "returncode": 0
      }
     },
     {
-     "t": 149,
+     "t": 163,
      "event": "command",
      "data": {
       "index": 73,
       "step": "report",
       "tool": "gdal_translate",
-      "seconds": 0.086,
+      "seconds": 0.096,
       "returncode": 0
      }
     },
     {
-     "t": 247,
+     "t": 269,
      "event": "command",
      "data": {
       "index": 74,
       "step": "report",
       "tool": "gdal_translate",
-      "seconds": 0.094,
+      "seconds": 0.102,
       "returncode": 0
      }
     },
     {
-     "t": 258,
+     "t": 280,
      "event": "step",
      "data": {
       "step": "report",
       "state": "done",
-      "seconds": 0.251
+      "seconds": 0.273
      }
     },
     {
-     "t": 258,
+     "t": 280,
      "event": "done",
      "data": {
       "job": "usgs-3dep",
@@ -1271,7 +1271,7 @@
       "warnings": [
        "Vertical datum ASSUMED, not read from the data: --assume-vertical EPSG:5703: the input declares no vertical datum; the user stated its heights are NAVD88 height",
        "The transformation used (Inverse of Popular Visualisation Pseudo-Mercator + Inverse of NAD83(2011) to WGS 84 (1) + UTM zone 11N) is only accurate to ~2.0 m — not survey grade",
-       "6.0% of the covered area is below the density threshold (25% of the median density (5.00 pts/m²))",
+       "6.1% of the covered area is below the density threshold (25% of the median density (5.00 pts/m²))",
        "CHM has 29.4% voids inside the coverage (sparse bins: try --chm-method radius or a coarser --res)"
       ]
      }
@@ -1312,11 +1312,11 @@
  },
  "skipped": {
   "usgs-3dep": {
-   "copc": 1659549,
-   "dtm": 1268495,
-   "dsm": 1273116,
+   "copc": 1664462,
+   "dtm": 1268805,
+   "dsm": 1272977,
    "contours": 847872,
-   "contours_geojson": 1342146
+   "contours_geojson": 1342922
   }
  },
  "overlays": {

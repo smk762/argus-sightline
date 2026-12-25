@@ -1,7 +1,7 @@
 # Runbook: checking a change and recording the demo
 
-Moved out of CLAUDE.md (argus-sightline#32). The rules these steps protect are in CLAUDE.md's "Must never
-happen" table; this file says how to run things.
+Moved out of CLAUDE.md (argus-sightline#32). The rules these steps protect are in INVARIANTS.md (and CLAUDE.md's
+"Must never happen (gaps)"); this file says how to run things.
 
 ## Checking a change
 

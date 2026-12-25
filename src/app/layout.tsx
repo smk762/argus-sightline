@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import "./globals.css";
 import { DemoStrip, STRIP_SITE } from "@/components/DemoStrip";
 import { staticDemo } from "@/lib/demo";
+import { DEMO_DESCRIPTION, previewMetadata } from "@/lib/preview";
 import { runtimeConfig, runtimeConfigScript } from "@/lib/runtimeConfig";
 
 /**
@@ -15,12 +16,13 @@ import { runtimeConfig, runtimeConfigScript } from "@/lib/runtimeConfig";
  */
 
 const DESCRIPTION = "The argus-survey workspace. Point clouds to survey deliverables: datums you can see, accuracy you can defend.";
-const DEMO_DESCRIPTION =
-  "Argus Sightline, the survey workspace for argus-survey: ground, DTM/DSM, contours and a stockpile volume from public USGS LiDAR, replayed from a recorded run.";
+
+const DEMO_TITLE = "Argus Sightline demo · Dragonhound Labs";
 
 export const metadata: Metadata = {
-  title: staticDemo() ? "Argus Sightline demo · Dragonhound Labs" : "Argus Sightline",
+  title: staticDemo() ? DEMO_TITLE : "Argus Sightline",
   description: staticDemo() ? DEMO_DESCRIPTION : DESCRIPTION,
+  ...previewMetadata(DEMO_TITLE, DEMO_DESCRIPTION),
   // Favicons: argus-cortex brand/packages/survey/favicon/, copied unchanged. favicon.ico, icon.svg and
   // apple-icon.png sit in src/app/ and Next emits their tags; icon-192/512 in public/ are for the manifest.
   manifest: "/site.webmanifest",

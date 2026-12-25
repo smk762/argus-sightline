@@ -13,8 +13,9 @@ services:
     build: .
     image: argus-sightline:local
     environment:
-      # The API as the *browser* sees it (not a compose DNS name).
-      ARGUS_SURVEY_URL: ${ARGUS_SURVEY_URL:-http://localhost:${SURVEY_PORT:-8107}}
+      # The API as the *browser* sees it (not a compose DNS name). ARGUS_SURVEY_URL is the suite-wide name for
+      # the address servers use (argus-cortex#209), so it is deliberately not passed to the UI.
+      ARGUS_SURVEY_BROWSER_URL: ${ARGUS_SURVEY_BROWSER_URL:-http://localhost:${SURVEY_PORT:-8107}}
       ARGUS_STUDIO_URL: ${ARGUS_STUDIO_URL:-}
       ARGUS_SURVEY_BASEMAP: ${ARGUS_SURVEY_BASEMAP:-https://tile.openstreetmap.org/{z}/{x}/{y}.png}
       ARGUS_SURVEY_BASEMAP_ATTRIBUTION: ${ARGUS_SURVEY_BASEMAP_ATTRIBUTION-}
@@ -28,12 +29,50 @@ services:
     # Published from argus-survey v0.1.0 on; `make up` layers compose.build.yaml to build ../argus-survey instead.
     image: ${SURVEY_IMAGE:-ghcr.io/smk762/argus-survey:latest}
     user: "${UID:-1000}:${GID:-1000}"
-    command: [argus-survey, serve, --host, 0.0.0.0, --port, "8107", --cors]
+    command:
+      - /bin/sh
+      - -c
+      - |
+        bind="$${SURVEY_BIND:-127.0.0.1}"
+        allow="$${ARGUS_SURVEY_ALLOW_PROCESS:-$${SURVEY_ALLOW_PROCESS:-1}}"
+        old="$${SURVEY_ALLOW_PROCESS:-$$allow}"
+        case "$$bind" in
+          127.*|::1|localhost) ;;
+          *)
+            if [ "$$allow" != "0" ] || [ "$$old" != "0" ]; then
+              echo "survey: refusing ARGUS_SURVEY_ALLOW_PROCESS=$$allow (old name SURVEY_ALLOW_PROCESS=$$old) with SURVEY_BIND=$$bind: the API has no authentication, so both must be 0" >&2
+              exit 1
+            fi
+            ;;
+        esac
+        # The new name wins, also on an image that reads only the old one.
+        export ARGUS_SURVEY_ALLOW_PROCESS="$$allow" SURVEY_ALLOW_PROCESS="$$allow"
+        exec argus-survey serve --host 0.0.0.0 --port 8107 --cors
+    # How the suite finds this service (argus-cortex#212): argus-iris's agents read the labels and list it in the
+    # suite directory as peer "survey". The same name and port as argus-survey's own compose file.
+    labels:
+      argus.peer: survey
+      argus.service: argus-survey
+      argus.health: /health
+      argus.port: "8107"
     environment:
       HOME: /tmp
-      # A local demo is about running steps; set 0 for a browse-only deployment.
-      SURVEY_ALLOW_PROCESS: ${SURVEY_ALLOW_PROCESS:-1}
-      SURVEY_CORS_ORIGINS: ${SURVEY_CORS_ORIGINS:-http://localhost:${UI_PORT:-3107}}
+      ARGUS_PEER: survey  # the argus.peer label above, repeated so /health can report it
+      # A local demo is about running steps; set 0 for a browse-only deployment. The API has no authentication,
+      # so with this at 1 keep SURVEY_BIND on loopback (the default): a wider bind lets the network run steps.
+      # The start wrapper below refuses that pair even for a plain `docker compose up`; `make up` also runs
+      # scripts/survey-guard.mjs on the resolved stack.
+      #
+      # Both names, here and for the CORS origins: argus-survey images up to v0.4.0 read only SURVEY_*, later ones
+      # prefer ARGUS_SURVEY_*. Each *_ALLOW_PROCESS keeps its own value, so the guards see when the two disagree. Drop the
+      # container's SURVEY_* lines once no supported image is v0.4.0 or older; the fallbacks keep an old .env working.
+      ARGUS_SURVEY_ALLOW_PROCESS: ${ARGUS_SURVEY_ALLOW_PROCESS:-${SURVEY_ALLOW_PROCESS:-1}}
+      SURVEY_ALLOW_PROCESS: ${SURVEY_ALLOW_PROCESS:-${ARGUS_SURVEY_ALLOW_PROCESS:-1}}
+      SURVEY_BIND: ${SURVEY_BIND:-127.0.0.1}
+      # The browser calls survey directly (CORS). survey's default origin is localhost:3000, which argus-studio
+      # and argus-cull often hold, so this UI runs on 3107 and names that origin here.
+      ARGUS_SURVEY_CORS_ORIGINS: ${ARGUS_SURVEY_CORS_ORIGINS:-${SURVEY_CORS_ORIGINS:-http://localhost:${UI_PORT:-3107}}}
+      SURVEY_CORS_ORIGINS: ${ARGUS_SURVEY_CORS_ORIGINS:-${SURVEY_CORS_ORIGINS:-http://localhost:${UI_PORT:-3107}}}
     volumes:
       - type: bind
         source: ${SURVEY_IN_HOST:-./data/in}
@@ -41,6 +80,8 @@ services:
         read_only: true
         bind: {create_host_path: false}
       - {type: bind, source: "${SURVEY_JOBS_HOST:-./data/jobs}", target: /data/jobs, bind: {create_host_path: false}}
+      # No suite file (/etc/argus): survey reads no suite setting (no peer, GPU broker or store), and the file holds
+      # other services' credentials. Mount it by argus-cortex ADR-0009 once survey needs one.
     ports:
       - ${SURVEY_BIND:-127.0.0.1}:${SURVEY_PORT:-8107}:8107
     restart: unless-stopped

@@ -1,10 +1,10 @@
 {
   "points": 450545,
   "bounds": {
-    "minx": 408505.6356,
+    "minx": 408505.6355,
     "miny": 3772086.679,
     "minz": -165.82,
-    "maxx": 408806.6906,
+    "maxx": 408806.6905,
     "maxy": 3772386.134,
     "maxz": 326.82
   },
@@ -13,11 +13,11 @@
   "source_type": "lidar",
   "density": {
     "res": 1.0,
-    "mean": 5.497,
+    "mean": 5.496,
     "p5": 1.0,
     "p50": 5.0,
     "p95": 11.0,
-    "covered_cells": 81659
+    "covered_cells": 81674
   },
   "classes": [
     {
@@ -87,9 +87,9 @@
   "gaps": {
     "threshold": 1.25,
     "threshold_rule": "25% of the median density (5.00 pts/m²)",
-    "cells": 4940,
-    "area_m2": 4940.0,
-    "percent_of_coverage": 6.05
+    "cells": 4949,
+    "area_m2": 4949.0,
+    "percent_of_coverage": 6.059
   },
   "tiles": 1
 }
