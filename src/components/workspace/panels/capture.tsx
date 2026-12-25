@@ -72,7 +72,7 @@ export function IngestPanel({ blocked }: PanelProps) {
 
       {!rec && (
         <>
-          <Section title="Point clouds" aside={<span className="text-[12px] text-muted">under SURVEY_DATA_DIR</span>}>
+          <Section title="Point clouds" aside={<span className="text-[12px] text-muted">under ARGUS_SURVEY_DATA_DIR</span>}>
             {points.length === 0 ? (
               <Banner tone="data">No .las/.laz files under the server&apos;s data root yet.</Banner>
             ) : (

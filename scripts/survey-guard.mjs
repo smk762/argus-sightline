@@ -1,5 +1,5 @@
 // Refuses to start a stack that would let the network run steps. The survey API has no authentication, so with
-// SURVEY_ALLOW_PROCESS=1 (the default) anyone who can reach its port runs steps. Compose can't tie one setting to
+// ARGUS_SURVEY_ALLOW_PROCESS=1 (the default) anyone who can reach its port runs steps. Compose can't tie one setting to
 // another, so `make up` and `make up-published` pipe the resolved stack (`docker compose config --format json`, which
 // has read .env and the environment) through this first. Plain `docker compose up` skips it.
 //
@@ -9,6 +9,18 @@ import { fileURLToPath } from "node:url";
 
 /** Host addresses that only this machine can reach. */
 const LOOPBACK = /^(127(\.\d{1,3}){3}|::1|\[::1\]|localhost)$/;
+
+/** The setting's name and the one it had up to argus-survey v0.4.0; which of them counts depends on the image. */
+const ALLOW_PROCESS = ["ARGUS_SURVEY_ALLOW_PROCESS", "SURVEY_ALLOW_PROCESS"];
+
+/**
+ * Whether the survey container's `environment` turns steps off: at least one name is set, and every one set is "0".
+ * @param {Record<string, string | null> | undefined} environment
+ */
+function stepsOff(environment) {
+  const values = ALLOW_PROCESS.map((name) => environment?.[name]).filter((v) => v !== undefined);
+  return values.length > 0 && values.every((v) => String(v) === "0");
+}
 
 /**
  * Why the resolved compose config `config` lets the network run steps, or null when it doesn't: the survey service
@@ -25,7 +37,7 @@ export function openSteps(config) {
   const services = config.services ?? {};
   const survey = Object.hasOwn(services, "survey") ? services.survey : undefined;
   if (!survey) return "the compose config has no survey service, so this guard cannot tell whether steps are exposed";
-  if (String(survey.environment?.SURVEY_ALLOW_PROCESS ?? "1") === "0") return null;
+  if (stepsOff(survey.environment)) return null;
   const portsOf = (svc) => (svc.ports ?? []).filter((p) => !LOOPBACK.test(p.host_ip ?? ""));
   const label = (p) => `${p.host_ip || "0.0.0.0"}:${p.published || "an ephemeral port"}`;
   const where = [];
@@ -57,9 +69,9 @@ export function openSteps(config) {
   inspect(survey, []);
   if (!where.length) return null;
   return (
-    `survey would publish ${where.join(", ")} with SURVEY_ALLOW_PROCESS=1, and its API has no authentication, so anyone who can ` +
-    "reach it could run steps. Keep SURVEY_BIND on 127.0.0.1, set SURVEY_ALLOW_PROCESS=0 for a browse-only " +
-    "deployment, or put an authenticating proxy in front and start the stack with docker compose yourself."
+    `survey would publish ${where.join(", ")} with ARGUS_SURVEY_ALLOW_PROCESS=1, and its API has no authentication, so anyone who can ` +
+    "reach it could run steps. Keep SURVEY_BIND on 127.0.0.1, set ARGUS_SURVEY_ALLOW_PROCESS=0 for a browse-only " +
+    "deployment (and remove the old name, SURVEY_ALLOW_PROCESS, or set it to 0 too), or put an authenticating proxy in front and start the stack with docker compose yourself."
   );
 }
 

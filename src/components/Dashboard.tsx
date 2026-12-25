@@ -122,7 +122,8 @@ export function Dashboard() {
         {health?.read_only && !staticDemo() && (
           <Banner tone="warn" title="Read-only server">
             You can browse jobs, maps, the point cloud and reports. To run steps, start argus-survey with{" "}
-            <code className="num">SURVEY_ALLOW_PROCESS=1</code>.
+            <code className="num">ARGUS_SURVEY_ALLOW_PROCESS=1</code> (argus-survey 0.4.0 and older:{" "}
+            <code className="num">SURVEY_ALLOW_PROCESS=1</code>).
           </Banner>
         )}
 

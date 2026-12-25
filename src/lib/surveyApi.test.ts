@@ -112,7 +112,7 @@ describe("runStep on a read-only server", () => {
   });
 
   // Audit packs pack-argus-sightline-1599bee65c and pack-argus-sightline-ff38bf9d34: a cached read_only
-  // stayed stale after the server restarted or SURVEY_ALLOW_PROCESS changed.
+  // stayed stale after the server restarted or ARGUS_SURVEY_ALLOW_PROCESS changed.
   it("asks /health again before each step, even after an earlier getHealth", async () => {
     readOnly();
     const api = await fresh();

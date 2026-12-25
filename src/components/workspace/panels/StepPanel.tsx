@@ -170,7 +170,7 @@ export function RunBar({
       ? "Another step is replaying"
       : "Replays the recorded run, with the settings under Computed by"
     : !ws.canWrite
-      ? "The server is read-only (SURVEY_ALLOW_PROCESS is off)"
+      ? "The server is read-only (ARGUS_SURVEY_ALLOW_PROCESS is off)"
       : ws.running
         ? "Another step is running"
         : why;

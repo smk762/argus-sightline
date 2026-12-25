@@ -1,11 +1,13 @@
 /**
- * The survey API has no authentication and runs steps by default (SURVEY_ALLOW_PROCESS=1), so whoever can reach its
+ * The survey API has no authentication and runs steps by default (ARGUS_SURVEY_ALLOW_PROCESS=1), so whoever can reach its
  * port can run them. Its port stays on loopback unless someone widens SURVEY_BIND, and every place that offers the
  * wider bind says what it costs first.
  */
-import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const read = (f: string): string => readFileSync(join(__dirname, "..", "..", f), "utf8");
 
@@ -19,7 +21,7 @@ describe("the survey API's bind", () => {
   it("refuses a wider bind with steps on even outside make", () => {
     const compose = read("compose.yaml");
     expect(compose).toMatch(/SURVEY_BIND: \$\{SURVEY_BIND:-127\.0\.0\.1\}/);
-    expect(compose).toMatch(/refusing SURVEY_ALLOW_PROCESS/);
+    expect(compose).toMatch(/refusing ARGUS_SURVEY_ALLOW_PROCESS/);
   });
 
   it("is offered wider only after a warning that the API has no authentication", () => {
@@ -28,7 +30,7 @@ describe("the survey API's bind", () => {
     expect(offer).toBeGreaterThan(0);
     const before = env.slice(0, offer).split("\n").slice(-4).join("\n");
     expect(before).toMatch(/no authentication/);
-    expect(before).toMatch(/SURVEY_ALLOW_PROCESS=0/);
+    expect(before).toMatch(/ARGUS_SURVEY_ALLOW_PROCESS=0/);
     expect(read("compose.yaml")).toMatch(/no authentication[\s\S]{0,120}SURVEY_BIND on loopback/);
   });
 });
@@ -173,6 +175,18 @@ describe("make up's survey guard (scripts/survey-guard.mjs)", () => {
     ).toMatch(/no such service[\s\S]*no authentication/);
   });
 
+  // smk762/argus-cortex#409: the setting was renamed, and which name an image reads depends on its version.
+  it("needs every name that is set to turn steps off", async () => {
+    const { openSteps } = await guard();
+    const wide = (environment: Record<string, string>) =>
+      openSteps({ services: { survey: { ports: [{ host_ip: "0.0.0.0", published: "8107" }], environment } } });
+    expect(wide({ ARGUS_SURVEY_ALLOW_PROCESS: "0" })).toBeNull();
+    expect(wide({ ARGUS_SURVEY_ALLOW_PROCESS: "0", SURVEY_ALLOW_PROCESS: "0" })).toBeNull();
+    expect(wide({ ARGUS_SURVEY_ALLOW_PROCESS: "1" })).toMatch(/no authentication/);
+    expect(wide({ ARGUS_SURVEY_ALLOW_PROCESS: "0", SURVEY_ALLOW_PROCESS: "1" })).toMatch(/no authentication/);
+    expect(wide({ ARGUS_SURVEY_ALLOW_PROCESS: "1", SURVEY_ALLOW_PROCESS: "0" })).toMatch(/no authentication/);
+  });
+
   it("runs before both make targets that start the stack", () => {
     const make = read("Makefile");
     expect(make).toMatch(/^SURVEY_GUARD = config --format json \| .*node scripts\/survey-guard\.mjs$/m);
@@ -185,5 +199,89 @@ describe("make up's survey guard (scripts/survey-guard.mjs)", () => {
       expect(body, target).toMatch(/^\t(?!-).+\$\(SURVEY_GUARD\)\n\t.* up -d/);
       expect(body, target).not.toMatch(/^\t-/m);
     }
+  });
+});
+
+// smk762/argus-cortex#409: an operator's .env may use either name of a renamed setting, or both.
+describe("compose.yaml's survey container, from what .env sets", () => {
+  type Env = Record<string, string>;
+  const compose = read("compose.yaml");
+  let bin = "";
+  beforeAll(() => {
+    bin = mkdtempSync(join(tmpdir(), "survey-stub-"));
+    const stub = '#!/bin/sh\necho "started new=$ARGUS_SURVEY_ALLOW_PROCESS old=$SURVEY_ALLOW_PROCESS"\n';
+    writeFileSync(join(bin, "argus-survey"), stub);
+    chmodSync(join(bin, "argus-survey"), 0o755);
+  });
+  afterAll(() => rmSync(bin, { recursive: true, force: true }));
+
+  /** The container's `name` as compose resolves it: `${VAR:-default}`, innermost first, blank counting as unset. */
+  const resolve = (name: string, env: Env): string => {
+    let value = new RegExp(`^      ${name}: (.*)$`, "m").exec(compose)?.[1] ?? "";
+    expect(value, name).not.toBe("");
+    while (/\$\{\w+:-[^${}]*\}/.test(value)) {
+      value = value.replace(/\$\{(\w+):-([^${}]*)\}/g, (_, v: string, fallback: string) => env[v] || fallback);
+    }
+    expect(value, name).not.toContain("$");
+    return value;
+  };
+
+  /** Runs the survey service's start wrapper with a stub `argus-survey` that prints the setting it was given. */
+  const start = (env: Env) => {
+    const block = /^      - \|\n((?: {8}.*\n)+)/m.exec(compose)?.[1] ?? "";
+    expect(block).toContain("exec argus-survey serve");
+    const script = block.replace(/^ {8}/gm, "").replaceAll("$$", "$");
+    const names = ["ARGUS_SURVEY_ALLOW_PROCESS", "SURVEY_ALLOW_PROCESS", "SURVEY_BIND"];
+    const container = Object.fromEntries(names.map((n) => [n, resolve(n, env)]));
+    const run = spawnSync("/bin/sh", ["-c", script], { env: { NODE_ENV: "test", PATH: `${bin}:/usr/bin:/bin`, ...container }, encoding: "utf8" });
+    return { status: run.status, out: run.stdout.trim(), err: run.stderr };
+  };
+
+  const NEW = "ARGUS_SURVEY_ALLOW_PROCESS";
+  const OLD = "SURVEY_ALLOW_PROCESS";
+
+  it("refuses a wider bind unless every name set is 0", async () => {
+    const { openSteps } = await import("../../scripts/survey-guard.mjs");
+    const cases: [Env, boolean][] = [
+      [{}, false],
+      [{ [OLD]: "1" }, false],
+      [{ [NEW]: "1" }, false],
+      [{ [NEW]: "0", [OLD]: "1" }, false],
+      [{ [NEW]: "1", [OLD]: "0" }, false],
+      [{ [NEW]: "", [OLD]: "" }, false],
+      [{ [OLD]: "0" }, true],
+      [{ [NEW]: "0" }, true],
+      [{ [NEW]: "0", [OLD]: "0" }, true],
+      [{ [NEW]: "", [OLD]: "0" }, true],
+    ];
+    for (const [env, safe] of cases) {
+      const what = JSON.stringify(env);
+      const { status, out, err } = start({ ...env, SURVEY_BIND: "0.0.0.0" });
+      expect(status, what).toBe(safe ? 0 : 1);
+      if (safe) expect(out, what).toBe("started new=0 old=0");
+      else expect(err, what).toMatch(/refusing[\s\S]*no authentication/);
+      // The make guard, on the same resolved environment, agrees.
+      const environment = { [NEW]: resolve(NEW, env), [OLD]: resolve(OLD, env) };
+      const stack = { services: { survey: { ports: [{ host_ip: "0.0.0.0", published: "8107" }], environment } } };
+      expect(openSteps(stack) === null, `make guard, ${what}`).toBe(safe);
+    }
+  });
+
+  it("gives an image that reads either name the same setting on loopback, the new name winning", () => {
+    expect(start({}).out).toBe("started new=1 old=1");
+    expect(start({ [OLD]: "0" }).out).toBe("started new=0 old=0");
+    expect(start({ [NEW]: "0" }).out).toBe("started new=0 old=0");
+    expect(start({ [NEW]: "0", [OLD]: "1" }).out).toBe("started new=0 old=0");
+    expect(start({ [NEW]: "1", [OLD]: "0" }).out).toBe("started new=1 old=1");
+  });
+
+  it("gives both names of the CORS origins the same value, whichever is set", () => {
+    const origins = (env: Env) => ["ARGUS_SURVEY_CORS_ORIGINS", "SURVEY_CORS_ORIGINS"].map((n) => resolve(n, env));
+    const [a, b] = ["https://a.example", "https://b.example"];
+    expect(origins({})).toEqual(Array(2).fill("http://localhost:3107"));
+    expect(origins({ UI_PORT: "4000" })).toEqual(Array(2).fill("http://localhost:4000"));
+    expect(origins({ SURVEY_CORS_ORIGINS: b })).toEqual([b, b]);
+    expect(origins({ ARGUS_SURVEY_CORS_ORIGINS: a })).toEqual([a, a]);
+    expect(origins({ ARGUS_SURVEY_CORS_ORIGINS: a, SURVEY_CORS_ORIGINS: b })).toEqual([a, a]);
   });
 });
