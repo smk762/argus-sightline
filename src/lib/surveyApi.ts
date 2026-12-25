@@ -2,7 +2,7 @@
  * Thin client for the argus-survey API (:8107). Shapes come from the generated
  * wire types (schema/survey-wire.schema.json); the job sidecar `job.json` is the
  * contract. The UI never sends a filesystem path: inputs are names under the
- * server's SURVEY_DATA_DIR (as `/inputs` lists them) and products are addressed
+ * server's ARGUS_SURVEY_DATA_DIR (as `/inputs` lists them) and products are addressed
  * by `(job_id, kind)`.
  *
  * Writes are gated here, not in components: `runStep` refuses before the wire
@@ -180,10 +180,13 @@ export async function runStep(
       throw err instanceof tape.NotRecorded ? new Refused(err.message) : err;
     }
   }
-  // Refresh `/health` on every step: a restart or SURVEY_ALLOW_PROCESS toggle must not keep a stale read_only.
+  // Refresh `/health` on every step: a restart or ARGUS_SURVEY_ALLOW_PROCESS toggle must not keep a stale read_only.
   const health = await getHealth();
   if (health.read_only) {
-    throw new Refused("This argus-survey server is read-only (start it with SURVEY_ALLOW_PROCESS=1 to run steps).");
+    throw new Refused(
+      "This argus-survey server is read-only (start it with ARGUS_SURVEY_ALLOW_PROCESS=1 to run steps; " +
+        "argus-survey 0.4.0 and older: SURVEY_ALLOW_PROCESS=1).",
+    );
   }
   let resp: Response;
   try {

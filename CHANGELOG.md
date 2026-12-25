@@ -4,6 +4,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+- `SURVEY_ALLOW_PROCESS` and `SURVEY_CORS_ORIGINS` are now `ARGUS_SURVEY_ALLOW_PROCESS` and `ARGUS_SURVEY_CORS_ORIGINS`, as in argus-survey (smk762/argus-cortex#409). An `.env` with the old names still works, and the new name wins when both are set. The survey container gets both names, because argus-survey 0.4.0 and older read only the old ones. Both guards against running steps on a `SURVEY_BIND` beyond loopback check both names and refuse if either turns steps on.
+
 ## [0.3.0] - 2026-12-21
 
 ### Changed

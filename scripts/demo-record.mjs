@@ -7,7 +7,7 @@
 //
 //   SURVEY_COMMIT=<sha> node scripts/demo-record.mjs     (or: make demo-record)
 //
-// Needs `make demo-data` and an API with SURVEY_ALLOW_PROCESS=1 at ARGUS_SURVEY_URL
+// Needs `make demo-data` and an API with ARGUS_SURVEY_ALLOW_PROCESS=1 at ARGUS_SURVEY_URL
 // (default http://localhost:8107), built from survey at SURVEY_COMMIT. Writes the
 // jobs record-e1 and record-e2, replacing them if they exist.
 //
@@ -61,7 +61,7 @@ async function step(job, name, body) {
 }
 
 const health = await getJson("/health");
-if (health.read_only) throw new Error("the API is read-only: start it with SURVEY_ALLOW_PROCESS=1");
+if (health.read_only) throw new Error("the API is read-only: start it with ARGUS_SURVEY_ALLOW_PROCESS=1");
 const inputs = await getJson("/inputs");
 const dir = kitDir(inputs.points);
 if (dir === null) throw new Error("no demo kit under the data root: run `make demo-data`");

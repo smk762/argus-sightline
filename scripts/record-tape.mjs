@@ -5,7 +5,7 @@
 //
 //   SURVEY_COMMIT=<sha> node scripts/record-tape.mjs     (or: make tape)
 //
-// Needs an API with SURVEY_ALLOW_PROCESS=1 at ARGUS_SURVEY_URL (default http://localhost:8107), built from
+// Needs an API with ARGUS_SURVEY_ALLOW_PROCESS=1 at ARGUS_SURVEY_URL (default http://localhost:8107), built from
 // survey at SURVEY_COMMIT (the pin in schema/pins.json), with the sample under its data root as
 // usgs-3dep/{site.laz,pile.geojson,xs1.geojson} (`make tape-data` fetches the cloud and copies the two
 // vectors from scripts/tape-data/; see public/data-tape/PROVENANCE.md). The job must not exist yet. Writes public/data-tape/, replacing it. Runs on CPU in well under a minute.
@@ -83,7 +83,7 @@ async function step(name, body) {
 }
 
 const health = await getJson("/health");
-if (health.read_only) throw new Error("the API is read-only: start it with SURVEY_ALLOW_PROCESS=1");
+if (health.read_only) throw new Error("the API is read-only: start it with ARGUS_SURVEY_ALLOW_PROCESS=1");
 if (health.version !== pins.survey.version) throw new Error(`the API is survey ${health.version}, the pin is ${pins.survey.version}`);
 const inputs = await getJson("/inputs");
 for (const f of ["site.laz", "pile.geojson", "xs1.geojson"]) {
