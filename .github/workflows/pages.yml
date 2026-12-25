@@ -5,7 +5,8 @@ name: Deploy demo
 # dev commit that passed CI deploys to staging (https://dev.argus-sightline.pages.dev, noindex). A release tag deploys
 # only a commit CI passed on (the release-gate step below), so lint, typecheck and the build checks gate it too.
 #
-# Needs two repo secrets: CLOUDFLARE_API_TOKEN (Account > Cloudflare Pages > Edit) and CLOUDFLARE_ACCOUNT_ID.
+# Needs two secrets in the cloudflare-pages environment: CLOUDFLARE_API_TOKEN (Account > Cloudflare Pages > Edit) and
+# CLOUDFLARE_ACCOUNT_ID.
 # Without them the run skips with a notice.
 
 on:
@@ -32,6 +33,7 @@ jobs:
       (github.event_name == 'workflow_run' &&
         github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
+    environment: cloudflare-pages
     timeout-minutes: 20
     # On the job, so a skipped run never cancels a deploy. Keyed on the ref being deployed, as pages-deploy resolves it:
     # a workflow_run's github.ref is the default branch, whatever branch its CI ran on. A release tag's deploy is
