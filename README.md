@@ -16,7 +16,7 @@ It is a thin client. All processing, datum handling and provenance live in the a
   | Pad cut − fill against `design.tif` | 90.0 m³ | 90.0 m³ |
   | Change between epochs, inside the stockpile (LoD 0) | 67.0 m³ | 67.3 m³ |
 
-  Measured by `make demo-record` against argus-survey 0.1.dev113+g5e2c1b128 @ `5e2c1b1`.
+  Measured by `make demo-record` against argus-survey 0.5.0 @ `202f8c6`.
   <!-- demo-record:end -->
 - **The whole workflow.** Ingest (working CRS, assumed vertical datum, pinned transformation, crop), QA, ground (SMRF/CSF), surfaces (DTM/DSM/CHM, void fill), contours, stockpile volume (fitted-plane / lowest-edge / surface base), cut/fill against a design, change between epochs (fixed or accuracy-derived LoD), ASPRS ed. 2 accuracy (NVA/VVA, residual histogram), profiles, and the report. "Run core pipeline" goes from points to a report in one step.
 - **Map.** Hillshade, DTM/DSM/CHM, density, change, contours, coverage and gaps over an optional basemap, with opacity, legends, and drawing tools for volume polygons and profile lines.
@@ -42,7 +42,7 @@ make pages         # static export to out/, hash CSP on every page, then the sta
 
 What this UI needs live, what its mock or recording stands in for, and the no-GPU command are in [What to run for which UI](https://docs.dragonhound.dev/setup/which-services/#sightline). Each external service it depends on has a setup page under the suite's [Setup and services](https://docs.dragonhound.dev/setup/).
 
-You need Docker and a checkout of argus-survey next to this one (`../argus-survey`). It isn't on GHCR yet, so `make up` builds it.
+You need Docker and a checkout of argus-survey next to this one (`../argus-survey`), which `make up` and `make demo-data` build. `make up-published` runs the published `ghcr.io/smk762/argus-survey:0.5.0` instead.
 
 ```bash
 cp .env.example .env     # set UID/GID if not 1000
@@ -66,7 +66,7 @@ The survey container doesn't mount the suite settings file (`/etc/argus/suite.en
 | `ARGUS_STUDIO_URL` | unset | Adds a link back to argus-studio. |
 | `ARGUS_SIGHTLINE_CSP` | `enforce` | The nonce-based Content-Security-Policy. `report-only` sends it without enforcing it; `off` drops it. |
 
-`ARGUS_SURVEY_ALLOW_PROCESS` and `ARGUS_SURVEY_CORS_ORIGINS` were `SURVEY_ALLOW_PROCESS` and `SURVEY_CORS_ORIGINS`. An `.env` with the old names still works, and the new name wins when both are set, with one exception: a `SURVEY_BIND` beyond loopback is refused unless every name that is set is `0`. Compose gives the survey container both names, because argus-survey 0.4.0 and older read only the old ones; if you start one of those yourself, use the old names. `SURVEY_BIND`, `SURVEY_PORT`, `SURVEY_IMAGE`, `SURVEY_SRC` and the `SURVEY_*_HOST` paths are read by compose or make, not by survey, and keep their names.
+`ARGUS_SURVEY_ALLOW_PROCESS` and `ARGUS_SURVEY_CORS_ORIGINS` were `SURVEY_ALLOW_PROCESS` and `SURVEY_CORS_ORIGINS`. An `.env` with the old names still works, and the new name wins when both are set. Compose gives the survey container only the new names, which argus-survey reads from 0.5.0 on, so its default image is `argus-survey:0.5.0`. An older image set in `SURVEY_IMAGE` ignores them without a message: it is read-only whatever you set, and allows only `http://localhost:3000`, so this UI can't reach it. If you start one of those yourself, use the old names. `SURVEY_BIND`, `SURVEY_PORT`, `SURVEY_IMAGE`, `SURVEY_SRC` and the `SURVEY_*_HOST` paths are read by compose or make, not by survey, and keep their names.
 
 The config is read per request, not baked in at build time, so one image deploys to any origin.
 
@@ -98,7 +98,7 @@ make docs-pull     # import argus-survey's docs at the pinned commit into docs/s
 make demo-record   # with `make up` running: re-measure the demo table above against the live API
 ```
 
-The UI is synced to one argus-survey `dev` commit (`schema/pins.json`): the wire types, the demo numbers in this README (`schema/demo-record.json`) and the imported docs (`docs/survey/`, hashed in the pin) all describe it, and `make check` fails if they disagree. A daily workflow opens an issue when survey's `dev` moves past the pin; that issue lists the re-sync steps.
+The UI is synced to one argus-survey commit, on its `dev` or a release (`schema/pins.json`): the wire types, the demo numbers in this README (`schema/demo-record.json`) and the imported docs (`docs/survey/`, hashed in the pin) all describe it, and `make check` fails if they disagree. A daily workflow opens an issue when survey's `dev` has commits the pin lacks; that issue lists the re-sync steps.
 
 With Node on the host: `npm ci && npm run dev` (set `ARGUS_SURVEY_BROWSER_URL` in `.env.local`, and add `http://localhost:3000` to the API's `ARGUS_SURVEY_CORS_ORIGINS`).
 

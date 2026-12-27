@@ -53,7 +53,7 @@ export function describeDatum(crs: CrsRecord | null | undefined): DatumSummary |
   };
 }
 
-/** Common Western Australian working CRSs (GDA2020 MGA + AHD via AUSGeoid2020). Free text accepts anything else. */
+/** Common Western Australian working CRSs (GDA2020 MGA + AHD via AUSGeoid2020). Free text takes any other code, WKT or PROJ string; survey refuses a CRS name. */
 export const WA_PRESETS: readonly { value: string; label: string }[] = [
   { value: "EPSG:7849+5711", label: "MGA2020 zone 49 + AHD" },
   { value: "EPSG:7850+5711", label: "MGA2020 zone 50 + AHD (Perth)" },

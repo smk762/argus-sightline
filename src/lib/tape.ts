@@ -3,6 +3,7 @@
  * replay helpers, so the static data layer (staticApi.ts) stays a thin file reader and the rules are tested.
  */
 
+import type { StepEvent } from "@/lib/generated/survey";
 import type { SurveyEvent } from "@/lib/surveyApi";
 
 export interface TapeEvent {
@@ -50,14 +51,14 @@ export function parseTape(raw: unknown): Tape {
   return t as Tape;
 }
 
-/** The step the recording has a run for, directly or inside the core pipeline (`run`). */
+/** The steps the recording can replay: each run's own, and those that finished inside the core pipeline (`run`). */
 export function recordedSteps(tape: Tape, job: string): Set<string> {
   const steps = new Set<string>();
   for (const run of tape.runs) {
     if (run.job !== job) continue;
     steps.add(run.step);
     for (const e of run.events) {
-      if (e.event === "step") steps.add((e.data as { step: string }).step);
+      if (e.event === "step" && (e.data as StepEvent).state === "done") steps.add((e.data as StepEvent).step);
     }
   }
   return steps;
@@ -72,8 +73,8 @@ export function eventsFor(tape: Tape, job: string, step: string): TapeEvent[] | 
   const own = runs.filter((r) => r.step === step).at(-1);
   if (own) return own.events;
   for (const run of runs) {
-    const isStep = (e: TapeEvent, state: string) =>
-      e.event === "step" && (e.data as { step: string; state: string }).step === step && (e.data as { state: string }).state === state;
+    const isStep = (e: TapeEvent, state: StepEvent["state"]) =>
+      e.event === "step" && (e.data as StepEvent).step === step && (e.data as StepEvent).state === state;
     const from = run.events.findIndex((e) => isStep(e, "start"));
     const to = run.events.findIndex((e) => isStep(e, "done"));
     if (from < 0 || to < from) continue;

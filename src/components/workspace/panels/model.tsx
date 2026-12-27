@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { GroundBody } from "@/lib/generated/survey";
 import { count, m, num, pct } from "@/lib/format";
 import { Banner, Field, KV, NumberInput, Section, Segmented, Stat, Toggle } from "@/components/ui";
 import { useWorkspace } from "@/components/workspace/context";
@@ -10,7 +11,7 @@ import { DemoTip, RunBar, useStepRun, type PanelProps } from "@/components/works
 
 export function GroundPanel({ blocked }: PanelProps) {
   const ws = useWorkspace();
-  const [method, setMethod] = useState<"smrf" | "csf">("smrf");
+  const [method, setMethod] = useState<NonNullable<GroundBody["method"]>>("smrf");
   const [keep, setKeep] = useState(false);
   const r = useStepRun("ground");
   const g = ws.sidecar?.ground;
@@ -21,7 +22,7 @@ export function GroundPanel({ blocked }: PanelProps) {
         <Segmented value={method} onChange={setMethod} options={[{ value: "smrf", label: "SMRF" }, { value: "csf", label: "CSF" }]} />
       </Field>
       <Toggle checked={keep} onChange={setKeep} label="Keep the file's existing classes (don't reset them first)" />
-      <RunBar label={g ? "Re-classify ground" : "Classify ground"} busy={r.busy} outcome={r.outcome} disabled={blocked} onRun={() => r.run({ method, keep_classes: keep })} />
+      <RunBar label={g ? "Re-classify ground" : "Classify ground"} busy={r.busy} outcome={r.outcome} disabled={blocked} onRun={() => r.run({ method, keep_classes: keep } satisfies GroundBody)} />
       {g && (
         <>
           <Section title="Result">
