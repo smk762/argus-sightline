@@ -2,11 +2,11 @@
  * Thin client for the argus-survey API (:8107). Shapes come from the generated
  * wire types (schema/survey-wire.schema.json); the job sidecar `job.json` is the
  * contract. The UI never sends a filesystem path: inputs are names under the
- * server's SURVEY_DATA_DIR (as `/inputs` lists them) and products are addressed
+ * server's ARGUS_SURVEY_DATA_DIR (as `/inputs` lists them) and products are addressed
  * by `(job_id, kind)`.
  *
  * Writes are gated here, not in components: `runStep` refuses before the wire
- * when the server's last `/health` says it is read-only (studio#75's rule).
+ * when the server's current `/health` says it is read-only (studio#75's rule).
  *
  * The hosted demo (`staticDemo()`) answers every call from the recorded tape instead
  * (staticApi.ts), and `runStep` replays the recording; each branch is a build-time
@@ -30,6 +30,9 @@ import { staticDemo } from "@/lib/demo";
 import { readSse } from "@/lib/sse";
 import { surveyUrl } from "@/lib/runtimeConfig";
 import * as tape from "@/lib/staticApi";
+import { StepFailed } from "@/lib/stepFailed";
+
+export { StepFailed };
 
 export type Inputs = { points: string[]; vectors: string[]; rasters: string[]; tables: string[] };
 
@@ -59,8 +62,8 @@ export type StepId = (typeof STEP_IDS)[number];
 
 export class ApiError extends Error {
   readonly status: number;
-  constructor(message: string, status: number) {
-    super(message);
+  constructor(message: string, status: number, options?: ErrorOptions) {
+    super(message, options);
     this.name = "ApiError";
     this.status = status;
   }
@@ -111,11 +114,8 @@ async function getJson<T>(path: string, init?: RequestInit): Promise<T> {
   return (await resp.json()) as T;
 }
 
-let lastHealth: HealthInfo | null = null;
-
 export async function getHealth(): Promise<HealthInfo> {
-  lastHealth = staticDemo() ? await tape.health() : await getJson<HealthInfo>("/health");
-  return lastHealth;
+  return staticDemo() ? await tape.health() : await getJson<HealthInfo>("/health");
 }
 
 type Doctor = DoctorReport & { ok: boolean };
@@ -180,9 +180,13 @@ export async function runStep(
       throw err instanceof tape.NotRecorded ? new Refused(err.message) : err;
     }
   }
-  const health = lastHealth ?? (await getHealth());
+  // Refresh `/health` on every step: a restart or ARGUS_SURVEY_ALLOW_PROCESS toggle must not keep a stale read_only.
+  const health = await getHealth();
   if (health.read_only) {
-    throw new Refused("This argus-survey server is read-only (start it with SURVEY_ALLOW_PROCESS=1 to run steps).");
+    throw new Refused(
+      "This argus-survey server is read-only (start it with ARGUS_SURVEY_ALLOW_PROCESS=1 to run steps; " +
+        "argus-survey 0.4.0 and older: SURVEY_ALLOW_PROCESS=1).",
+    );
   }
   let resp: Response;
   try {
@@ -195,26 +199,23 @@ export async function runStep(
   } catch (err) {
     // A cancel is the caller's own doing: hand it back as the AbortError it is, as a cancel mid-stream does.
     if (signal?.aborted || (err instanceof Error && err.name === "AbortError")) throw err;
-    throw new ApiError(`cannot reach argus-survey (${String(err)})`, 0);
+    throw new ApiError(`cannot reach argus-survey (${String(err)})`, 0, { cause: err });
   }
   if (resp.status === 403 || resp.status === 409) throw new Refused(await detail(resp));
   if (!resp.ok) throw new ApiError(await detail(resp), resp.status);
   let done: DoneEvent | null = null;
-  for await (const message of readSse(resp)) {
-    const e = message as SurveyEvent;
-    onEvent(e);
-    if (e.event === "done") done = e.data;
-    if (e.event === "error") throw new StepFailed(e.data);
+  try {
+    for await (const message of readSse(resp)) {
+      const e = message as SurveyEvent;
+      onEvent(e);
+      if (e.event === "done") done = e.data;
+      if (e.event === "error") throw new StepFailed(e.data);
+    }
+  } catch (err) {
+    if (err instanceof StepFailed) throw err;
+    if (signal?.aborted || (err instanceof Error && err.name === "AbortError")) throw err;
+    throw new ApiError(`the stream failed (${String(err)}; server restarted?)`, 0, { cause: err });
   }
   if (!done) throw new ApiError("the stream ended without a result (server restarted?)", 0);
   return done;
-}
-
-export class StepFailed extends Error {
-  readonly stderr: string | null;
-  constructor(data: ErrorEvent) {
-    super(data.message);
-    this.name = "StepFailed";
-    this.stderr = data.stderr ?? null;
-  }
 }

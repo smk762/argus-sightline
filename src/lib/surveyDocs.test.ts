@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import pins from "../../schema/pins.json";
 import {
   DOC_PAGES,
@@ -119,13 +119,27 @@ describe("resolveDocLink", () => {
 });
 
 describe("resolveDocImage", () => {
-  it("serves imported images from this origin and nothing else", () => {
-    expect(resolveDocImage("https://raw.githubusercontent.com/smk762/argus-survey/main/docs/img/viewer.png", "README.md")).toBe(
-      "/docs/survey/img/viewer.png",
-    );
-    expect(resolveDocImage("img/viewer.png", "docs/methods.md")).toBe("/docs/survey/img/viewer.png");
-    expect(resolveDocImage("https://example.com/x.png", "README.md")).toBeNull();
-    expect(resolveDocImage("img/missing.png", "docs/methods.md")).toBeNull();
+  // survey's docs show no image since 0.4.0 retired its viewer, so the import that has one is made up here.
+  it("serves imported images from this origin and nothing else", async () => {
+    const survey = { ...pins.survey, docs: { ...imported, "docs/img/map.png": "0".repeat(64) } };
+    vi.resetModules();
+    vi.doMock("../../schema/pins.json", () => ({ default: { survey } }));
+    try {
+      const { resolveDocImage: image } = await import("@/lib/surveyDocs");
+      expect(image("https://raw.githubusercontent.com/smk762/argus-survey/main/docs/img/map.png", "README.md")).toBe("/docs/survey/img/map.png");
+      expect(image("img/map.png", "docs/methods.md")).toBe("/docs/survey/img/map.png");
+      expect(image("https://example.com/x.png", "README.md")).toBeNull();
+      expect(image("img/missing.png", "docs/methods.md")).toBeNull();
+      const { renderSurveyDoc: render } = await import("@/lib/surveyMarkdown");
+      expect(render("![Map](docs/img/map.png)\n", "README.md")).toContain('src="/docs/survey/img/map.png"');
+    } finally {
+      vi.doUnmock("../../schema/pins.json");
+      vi.resetModules();
+    }
+  });
+
+  it("has nothing for an image that is no longer imported", () => {
+    expect(resolveDocImage("img/viewer.png", "docs/methods.md")).toBeNull();
   });
 });
 
@@ -136,6 +150,17 @@ describe("renderSurveyDoc", () => {
     expect(html).toContain('<h2 id="notes">');
     expect(html).toContain('<h2 id="notes-1">');
     expect(renderSurveyDoc("## See [Datums](datums.md)\n", "docs/x.md")).toContain('<h2 id="see-datums">');
+  });
+
+  // Audit pack-argus-sightline-ff20a1c892: the slug came from the raw markdown, so marks, tags and images leaked in.
+  it("slugs a heading's rendered text, as GitHub does", () => {
+    const id = (h: string) => renderSurveyDoc(`## ${h}\n`, "docs/x.md").match(/id="([^"]*)"/)?.[1];
+    expect(id("_foo_ bar")).toBe("foo-bar");
+    expect(id("**Bold** and ~~gone~~")).toBe("bold-and-gone");
+    expect(id("<code>x</code> y")).toBe("x-y");
+    expect(id("![logo](logo.png) Title")).toBe("title");
+    expect(id("[![badge](b.svg)](https://ci) CI")).toBe("ci");
+    expect(id("A & B \\_c")).toBe("a--b-_c");
   });
 
   it("drops raw HTML and unsafe links, keeping their text", () => {
@@ -154,10 +179,21 @@ describe("renderSurveyDoc", () => {
     expect(html).toContain('<a href="/docs/survey/datums#why-red">in</a>');
   });
 
-  it("puts tables in their own scroll box and serves images locally", () => {
+  // survey's README opens with badges: an off-site image inside a link. As a link of its own it nested one <a>
+  // in another, and the browser split them so the visible link went to the badge's SVG.
+  it("renders an off-site image inside a link as the link's text, never a nested link", () => {
+    const html = renderSurveyDoc("[![Docs](https://img.shields.io/badge/docs-x.svg)](https://docs.dragonhound.dev/)\n", "README.md");
+    expect(html).toBe(
+      '<p><a href="https://docs.dragonhound.dev/" target="_blank" rel="noopener noreferrer">Docs<span class="sr-only"> (opens in new tab)</span></a></p>\n',
+    );
+    const readme = renderSurveyDoc(read("README.md"), "README.md");
+    expect(readme).not.toMatch(/<a [^>]*>(?:(?!<\/a>)[\s\S])*<a /);
+    expect(readme).not.toContain("img.shields.io");
+  });
+
+  it("puts tables in their own scroll box and loads no image from GitHub", () => {
     const html = renderSurveyDoc(read("README.md"), "README.md");
     expect(html).toContain('<div class="doc-table"><table>');
-    expect(html).toContain('src="/docs/survey/img/viewer.png"');
     expect(html).not.toContain("raw.githubusercontent.com");
   });
 

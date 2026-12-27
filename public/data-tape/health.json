@@ -1,8 +1,17 @@
 {
- "status": "ok",
+ "service_version": "1.1",
  "service": "argus-survey",
- "version": "0.1.0rc2.dev77+g340f30219",
+ "version": "0.5.0",
+ "status": "ok",
+ "started_at": "2026-12-27T14:36:53Z",
+ "wire": {
+  "survey_version": "1"
+ },
+ "capabilities": [],
+ "checks": {},
  "read_only": false,
+ "build": null,
+ "peer": "survey",
  "tools": {
   "pdal": "2.10.2",
   "gdal": "3.13.3",

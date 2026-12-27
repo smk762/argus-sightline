@@ -7,6 +7,10 @@
 
 **Point-cloud deliverables for land surveyors — with every datum, transformation and command on the record.**
 
+[![dragonhound.dev](https://img.shields.io/badge/dragonhound.dev-argus--survey-1d5f74)](https://dragonhound.dev/packages/survey/)
+[![Docs](https://img.shields.io/badge/docs-docs.dragonhound.dev-2a4a7a)](https://docs.dragonhound.dev/packages/survey/)
+[![Live demo](https://img.shields.io/badge/live_demo-sightline.dragonhound.dev-8f6210)](https://sightline.dragonhound.dev/)
+
 Give it LiDAR, drone photogrammetry (LAS/LAZ/COPC) or terrestrial scans (E57) and it produces what a surveyor hands over: a QA report,
 ground classification, DTM/DSM/CHM, contours, stockpile volumes, cut/fill against a design, long sections,
 change between epochs and a vertical accuracy statement against check points (ASPRS Edition 2). Each job
@@ -27,8 +31,6 @@ It is built to be judged on **correct datums, honest numbers and reproducible ou
 First audience: **Western Australian civil surveyors** (MGA2020 zones 49–51, PCG2020 and the other WA
 LSG2020 grids, AHD via AUSGeoid2020). Nothing is hard-coded to WA; other regions work the same way.
 
-![The viewer: hillshade, contours and coverage on the map; the classified cloud streamed from COPC](https://raw.githubusercontent.com/smk762/argus-survey/main/docs/img/viewer.png)
-
 ## Five-minute start
 
 You need Docker (with compose) and git. Everything else — PDAL 2.10, GDAL 3.13, PROJ 9.9 and the datum grids —
@@ -39,7 +41,7 @@ git clone https://github.com/smk762/argus-survey && cd argus-survey
 cp .env.example .env            # set UID/GID to `id -u` / `id -g`
 make image                      # builds, then runs `argus-survey doctor --strict` inside
 make demo                       # a synthetic site with known answers → data/jobs/demo
-make up                         # API + viewer on http://127.0.0.1:8107/viewer
+make up                         # the API on http://127.0.0.1:8107 (reference at /docs)
 ```
 
 `data/jobs/demo/report.html` is the deliverable; open it in a browser and print it to PDF.
@@ -117,10 +119,10 @@ so the choice can be checked.
 | `run FILES…` | ingest → qa → ground → surfaces → contours → report |
 | `synth OUT.laz` / `synth DIR --kit` | a synthetic scene with known answers; with `--kit`, every demo input written into `DIR` (truth in `kit-truth.json`; `--kit` can't be combined with `--epoch`, `--photogrammetry` or `--checks`) |
 | `schema` | write the wire-contract JSON Schema UIs generate types from (`--check` in CI) |
-| `serve` | API + viewer on :8107 |
+| `serve` | the API on :8107 |
 
 Run any of them with `--help`. All job commands (everything except `doctor`, `info`, `synth`, `schema` and
-`serve`) take `--job ID` (under `SURVEY_JOBS_DIR`) or `--out DIR`. Each step's parameters, outputs and
+`serve`) take `--job ID` (under `ARGUS_SURVEY_JOBS_DIR`) or `--out DIR`. Each step's parameters, outputs and
 refusals are in [Workflow steps](https://github.com/smk762/argus-survey/blob/main/docs/steps.md); every option is in the generated
 [CLI reference](https://github.com/smk762/argus-survey/blob/main/docs/cli.md).
 
@@ -157,22 +159,24 @@ the extent, × the height factor R/(R+h) from the ellipsoidal height, reached th
 geoid operation), and volume/cut-fill reports give ground-scaled areas and volumes (grid ÷ combined²)
 alongside the grid values.
 
-## API and viewer
+## API
 
 `argus-survey serve` (or `make up`) starts FastAPI on **:8107**. It is **read-only by default**: set
-`SURVEY_ALLOW_PROCESS=1` to enable `POST /jobs/{id}/{step}`, which streams Server-Sent Events (each command,
-warning, and the result). Inputs are named relative to `SURVEY_DATA_DIR`; products are fetched by
-`(job id, kind)` with HTTP range support, so the viewer streams the COPC straight from the API.
+`ARGUS_SURVEY_ALLOW_PROCESS=1` to enable `POST /jobs/{id}/{step}`, which streams Server-Sent Events (each command,
+warning, and the result). Inputs are named relative to `ARGUS_SURVEY_DATA_DIR`; products are fetched by
+`(job id, kind)` with HTTP range support, so a client streams the COPC straight from the API.
+
+The API has **no authentication**: with processing enabled, anyone who can reach the port can run steps. It binds
+`127.0.0.1` by default (`serve --host`, compose's `SURVEY_BIND`); keep it there, or behind an authenticating proxy.
 
 Routes, request bodies, SSE events and error codes are in [HTTP API](https://github.com/smk762/argus-survey/blob/main/docs/api.md). The request
 bodies, `HealthInfo`, the SSE payloads and `job.json` are all in one JSON Schema,
 [`schema/survey-wire.schema.json`](https://github.com/smk762/argus-survey/blob/main/schema/survey-wire.schema.json) (regenerate with `argus-survey schema`);
 generate client types from it.
 
-The viewer (`/viewer`) shows the hillshade, surfaces, density, change, contours and coverage on a map, the
-classified cloud in 3D (coloured by elevation, class or intensity), the job's CRS and warnings, and — when
-processing is allowed — draws a profile line and runs the profile step. It loads MapLibre, three.js and
-copc.js (exact versions) from jsDelivr; all data comes from the API.
+Survey serves no pages of its own: its UI is [argus-sightline](https://github.com/smk762/argus-sightline), which
+shows the map views (`GET /jobs/{id}/web/{kind}`), streams the classified cloud from the COPC, and runs steps over
+this API. The built-in `/viewer` was retired in its favour (ADR-0001, [docs/adr](https://github.com/smk762/argus-survey/blob/main/docs/adr/0001-retire-the-built-in-viewer.md)).
 
 ## Without Docker
 
@@ -184,7 +188,7 @@ make install && uv run argus-survey doctor
 ```
 
 From PyPI instead of a checkout: `pip install argus-survey` gives the CLI, and `pip install "argus-survey[server]"`
-adds the API, the viewer and `argus-survey schema`. The package only calls `pdal`, `gdal`, `projinfo` and friends
+adds the API and `argus-survey schema`. The package only calls `pdal`, `gdal`, `projinfo` and friends
 on `PATH`. pip can't install those, so set up the environment above (or the
 [`env/geo.yml`](https://github.com/smk762/argus-survey/blob/main/env/geo.yml) stack) first, then check with
 `argus-survey doctor`.
@@ -217,4 +221,4 @@ See [CLAUDE.md](https://github.com/smk762/argus-survey/blob/main/CLAUDE.md) for 
 and another when a heading that other repos link to (argus-sightline) disappears.
 Follow-ups are [GitHub issues](https://github.com/smk762/argus-survey/issues) — Autodesk interoperability (LandXML, DXF, ReCap) first.
 
-Part of the [Argus suite](https://github.com/smk762?tab=repositories&q=argus). MIT licence.
+Part of the [Argus suite](https://dragonhound.dev/#suite). MIT licence.

@@ -65,10 +65,27 @@ describe("runStep", () => {
     });
     await expect(runStep("job-1", "qa", {}, () => {})).rejects.toBeInstanceOf(ApiError);
   });
+
+  // Audit pack-argus-sightline-fef66eec49: a drop mid-stream used to surface as the raw TypeError from reader.read().
+  it("reports a mid-stream network drop as ApiError, not a raw TypeError", async () => {
+    stubFetch(async (url) => {
+      if (url.endsWith("/health")) return new Response(JSON.stringify({ read_only: false }), { status: 200 });
+      const stream = new ReadableStream({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode('event: start\ndata: {"job":"job-1","step":"qa"}\n\n'));
+          controller.error(new TypeError("network error"));
+        },
+      });
+      return new Response(stream, { status: 200, headers: { "Content-Type": "text/event-stream" } });
+    });
+    const err = await runStep("job-1", "qa", {}, () => {}).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect(err).not.toBeInstanceOf(TypeError);
+    expect((err as ApiError).message).toMatch(/stream failed/);
+  });
 });
 
-// `lastHealth` is module state: each case gets a fresh module, so an earlier test's cached `read_only: false`
-// can't stand in for this server's answer.
+// Each case gets a fresh module, so an earlier test's `/health` answer can't stand in for this server's.
 describe("runStep on a read-only server", () => {
   const requests: { url: string; method: string }[] = [];
   const readOnly = () => {
@@ -94,13 +111,38 @@ describe("runStep on a read-only server", () => {
     expect(seen).toEqual([]);
   });
 
-  it("refuses on the cached /health without asking again", async () => {
+  // Audit packs pack-argus-sightline-1599bee65c and pack-argus-sightline-ff38bf9d34: a cached read_only
+  // stayed stale after the server restarted or ARGUS_SURVEY_ALLOW_PROCESS changed.
+  it("asks /health again before each step, even after an earlier getHealth", async () => {
     readOnly();
     const api = await fresh();
     expect((await api.getHealth()).read_only).toBe(true);
     for (const step of api.STEP_IDS) {
       await expect(api.runStep("job-1", step, {}, () => {}), step).rejects.toBeInstanceOf(api.Refused);
     }
-    expect(requests).toEqual([{ url: expect.stringMatching(/\/health$/), method: "GET" }]);
+    expect(requests.filter((r) => r.method === "GET")).toHaveLength(1 + api.STEP_IDS.length);
+    expect(requests.every((r) => r.method === "GET" && /\/health$/.test(r.url))).toBe(true);
+  });
+
+  it("runs a step once /health reports the server is no longer read-only", async () => {
+    let readOnlyNow = true;
+    requests.length = 0;
+    vi.stubGlobal("fetch", async (input: string, init?: RequestInit) => {
+      requests.push({ url: String(input), method: init?.method ?? "GET" });
+      if (String(input).endsWith("/health")) {
+        return new Response(JSON.stringify({ read_only: readOnlyNow }), { status: 200 });
+      }
+      const done = { job: "job-1", step: "qa", result: {}, products: [], warnings: [] };
+      return new Response(`event: done\ndata: ${JSON.stringify(done)}\n\n`, {
+        status: 200,
+        headers: { "Content-Type": "text/event-stream" },
+      });
+    });
+    const api = await fresh();
+    expect((await api.getHealth()).read_only).toBe(true);
+    await expect(api.runStep("job-1", "qa", {}, () => {})).rejects.toBeInstanceOf(api.Refused);
+    readOnlyNow = false;
+    await expect(api.runStep("job-1", "qa", {}, () => {})).resolves.toMatchObject({ step: "qa" });
+    expect(requests.some((r) => r.method === "POST")).toBe(true);
   });
 });

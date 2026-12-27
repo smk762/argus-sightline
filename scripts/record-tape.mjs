@@ -5,7 +5,7 @@
 //
 //   SURVEY_COMMIT=<sha> node scripts/record-tape.mjs     (or: make tape)
 //
-// Needs an API with SURVEY_ALLOW_PROCESS=1 at ARGUS_SURVEY_URL (default http://localhost:8107), built from
+// Needs an API with ARGUS_SURVEY_ALLOW_PROCESS=1 at ARGUS_SURVEY_URL (default http://localhost:8107), built from
 // survey at SURVEY_COMMIT (the pin in schema/pins.json), with the sample under its data root as
 // usgs-3dep/{site.laz,pile.geojson,xs1.geojson} (`make tape-data` fetches the cloud and copies the two
 // vectors from scripts/tape-data/; see public/data-tape/PROVENANCE.md). The job must not exist yet. Writes public/data-tape/, replacing it. Runs on CPU in well under a minute.
@@ -13,11 +13,16 @@
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { replaceDir } from "./replace-dir.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
+// Node calls the API itself, so this is the suite-wide server URL, not the browser's ARGUS_SURVEY_BROWSER_URL.
 const api = (process.env.ARGUS_SURVEY_URL ?? "http://localhost:8107").replace(/\/+$/, "");
 const commit = process.env.SURVEY_COMMIT ?? "";
 const out = join(root, "public", "data-tape");
+// Recorded here first and swapped in whole at the end, so a failed run leaves the previous tape as it was. Outside
+// public/, so a run that dies half way can't end up in a `make pages` export (gitignored).
+const staging = join(root, ".data-tape.tmp");
 const JOB = "usgs-3dep";
 const DIR = "usgs-3dep/";
 /**
@@ -41,7 +46,7 @@ async function get(path) {
 const getJson = async (path) => (await get(path)).json();
 
 async function save(rel, body, pretty = true) {
-  const file = join(out, rel);
+  const file = join(staging, rel);
   await mkdir(dirname(file), { recursive: true });
   await writeFile(file, typeof body === "string" || body instanceof Uint8Array ? body : `${JSON.stringify(body, null, pretty ? 1 : undefined)}\n`);
 }
@@ -78,7 +83,7 @@ async function step(name, body) {
 }
 
 const health = await getJson("/health");
-if (health.read_only) throw new Error("the API is read-only: start it with SURVEY_ALLOW_PROCESS=1");
+if (health.read_only) throw new Error("the API is read-only: start it with ARGUS_SURVEY_ALLOW_PROCESS=1");
 if (health.version !== pins.survey.version) throw new Error(`the API is survey ${health.version}, the pin is ${pins.survey.version}`);
 const inputs = await getJson("/inputs");
 for (const f of ["site.laz", "pile.geojson", "xs1.geojson"]) {
@@ -106,8 +111,8 @@ const runs = [
   await step("report", {}),
 ];
 
-await rm(out, { recursive: true, force: true });
-await mkdir(out, { recursive: true });
+await rm(staging, { recursive: true, force: true });
+await mkdir(staging, { recursive: true });
 
 // The server's own posture is recorded as it was; the static data layer answers read_only for the replay.
 await save("health.json", health);
@@ -168,4 +173,5 @@ await save("tape.json", {
 
 const provenance = await readFile(join(root, "scripts", "tape-provenance.md"), "utf8");
 await save("PROVENANCE.md", provenance.replace("{{recorded}}", `argus-survey ${health.version} @ \`${commit.slice(0, 7)}\``));
+await replaceDir(staging, out);
 console.log(`Wrote ${out} (${Object.keys(products).length} products, ${views.length} map views).`);

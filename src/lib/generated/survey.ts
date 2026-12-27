@@ -1,4 +1,4 @@
-// Generated from smk762/argus-survey@340f302198395d1858c9e2af99a538771a818aa9 schema/survey-wire.schema.json.
+// Generated from smk762/argus-survey@202f8c6cb7f80b48b4c93107bea4dfc2225a75c6 schema/survey-wire.schema.json.
 // Do not edit: change schema/pins.json and run `npm run wire:pull`.
 
 export interface SurveyWire {
@@ -106,6 +106,9 @@ export interface AccuracyReport {
 }
 /**
  * A file pinned by digest. ``path`` is relative to the job dir for products, absolute for inputs.
+ *
+ * Over the API (``GET /jobs/{id}``, SSE) the host's data and jobs roots read ``$SURVEY_DATA_DIR`` and
+ * ``$SURVEY_JOBS_DIR``, in paths and in recorded argv alike; ``job.json`` on disk keeps them exact.
  */
 export interface FileRef {
   path: string;
@@ -257,7 +260,7 @@ export interface CrsRef {
   kind: string;
   name: string;
   north_first?: boolean;
-  unit_factor?: number;
+  unit_factor?: number | null;
   units?: string;
 }
 export interface CutfillBody {
@@ -376,7 +379,7 @@ export interface GridSpec {
 }
 export interface GroundBody {
   keep_classes?: boolean;
-  method?: string;
+  method?: "smrf" | "csf";
   params?: {
     [k: string]: number | boolean;
   };
@@ -404,7 +407,7 @@ export interface GroundReport {
   tiles: number;
 }
 /**
- * ``GET /health``. ``read_only`` is true unless ``SURVEY_ALLOW_PROCESS`` is set: clients disable writes on it.
+ * ``GET /health``. ``read_only`` is true unless ``ARGUS_SURVEY_ALLOW_PROCESS`` is set: clients disable writes on it.
  */
 export interface HealthInfo {
   read_only: boolean;
@@ -460,7 +463,8 @@ export interface ScaleFactors {
   radius_m: number;
 }
 /**
- * An input file, pinned. ``path`` is absolute.
+ * An input file, pinned. ``path`` is absolute in ``job.json``; over the API, ``$SURVEY_DATA_DIR/…`` when the
+ * file is under the data root.
  */
 export interface InputRecord {
   path: string;
@@ -604,7 +608,10 @@ export interface VolumeReport {
   zones: ZoneVolume[];
 }
 /**
- * Volumes between an upper and a lower surface over one polygon (all positive numbers).
+ * Volumes between an upper and a lower surface over one polygon.
+ *
+ * Areas and the above/below volumes are non-negative; ``net_m3`` and ``ground_net_m3`` are signed (above − below),
+ * as in ``VolumeReport.sign_convention``.
  */
 export interface ZoneVolume {
   above_m3: number;
@@ -660,7 +667,7 @@ export interface RunBody {
    */
   inputs: [string, ...string[]];
   interval?: number;
-  method?: string;
+  method?: "smrf" | "csf";
   operation?: string | null;
   preset?: string | null;
   res?: number;
@@ -675,11 +682,11 @@ export interface StartEvent {
   step: string;
 }
 /**
- * SSE ``step``: a (sub-)step started or finished (``run`` reports each of its steps).
+ * SSE ``step``: a (sub-)step started, finished or failed (``run`` reports each of its steps).
  */
 export interface StepEvent {
   seconds?: number | null;
-  state: "start" | "done";
+  state: "start" | "done" | "failed";
   step: string;
 }
 export interface SurfacesBody {

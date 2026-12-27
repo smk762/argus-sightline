@@ -22,7 +22,7 @@ export function AppHeader({ health, children }: { health: HealthInfo | null; chi
       {health && !staticDemo() && (
         <Pill
           tone={health.read_only ? "warn" : "ok"}
-          title={health.read_only ? "SURVEY_ALLOW_PROCESS is off: browse only" : "This server runs steps"}
+          title={health.read_only ? "ARGUS_SURVEY_ALLOW_PROCESS is off: browse only" : "This server runs steps"}
         >
           {health.read_only ? "read-only" : "processing on"}
         </Pill>

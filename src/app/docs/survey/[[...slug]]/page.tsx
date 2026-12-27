@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { AppHeader } from "@/components/AppHeader";
 import { ExternalLink } from "@/components/ui";
 import { staticDemo } from "@/lib/demo";
+import { DEMO_DESCRIPTION, previewMetadata } from "@/lib/preview";
 import { DOC_PAGES, DOCS_ROOT, PYPI_URL, shortSha, sourceUrl, SURVEY } from "@/lib/surveyDocs";
 import { docTitle, renderSurveyDoc } from "@/lib/surveyMarkdown";
 
@@ -53,7 +54,9 @@ function docPages(): { slug: string[] }[] {
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const page = pageFor((await params).slug);
   if (!page) return {};
-  return { title: `${docTitle(await readDoc(page.file), "argus-survey")} · argus-survey docs · Argus Sightline` };
+  const title = `${docTitle(await readDoc(page.file), "argus-survey")} · argus-survey docs · Argus Sightline`;
+  // The child's openGraph/twitter replace the layout's whole objects, so the card is rebuilt here with this title.
+  return { title, ...previewMetadata(title, DEMO_DESCRIPTION) };
 }
 
 export default async function SurveyDocsPage({ params }: { params: Params }) {

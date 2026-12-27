@@ -269,53 +269,60 @@ export function MapView() {
         ),
       );
       if (cancelled) return;
-      for (const l of LAYERS) {
-        if (map.getLayer(`job-${l.kind}`)) map.removeLayer(`job-${l.kind}`);
-        if (map.getSource(`job-${l.kind}`)) map.removeSource(`job-${l.kind}`);
-      }
-      const next: Partial<Record<LayerKind, LayerState>> = {};
-      const extent: LonLat[] = [];
-      for (const f of fetched) {
-        if (f.status !== "fulfilled") continue; // a view that cannot be derived is skipped; the product still downloads
-        const { l } = f.value;
-        const prev = layersRef.current[l.kind];
-        const st: LayerState = { on: prev?.on ?? l.on, opacity: prev?.opacity ?? l.opacity };
-        const id = `job-${l.kind}`;
-        const vis = st.on ? "visible" : "none";
-        if (f.value.type === "raster") {
-          const view = f.value.view;
-          st.view = view;
-          const corners = view.coordinates as [[number, number], [number, number], [number, number], [number, number]];
-          extent.push(...(corners as LonLat[]));
-          map.addSource(id, { type: "image", url: `${view.imageUrl}?v=${encodeURIComponent(view.png)}`, coordinates: corners });
-          // Linear, not "nearest": MapLibre 5.24 draws an image source resampled "nearest" as black, at any zoom
-          // (seen in Chromium on SwiftShader and on Intel Mesa, in both builds).
-          map.addLayer(
-            { id, type: "raster", source: id, layout: { visibility: vis }, paint: { "raster-opacity": st.opacity, "raster-fade-duration": 0, "raster-resampling": "linear" } },
-            "draw-fill",
-          );
-        } else {
-          map.addSource(id, { type: "geojson", data: f.value.data });
-          if (l.kind === "contours_geojson") {
-            map.addLayer({ id, type: "line", source: id, layout: { visibility: vis }, paint: { "line-color": "#c9a46a", "line-opacity": 0.75, "line-width": ["case", ["==", ["get", "idx"], 1], 1.6, 0.6] } }, "draw-fill");
-          } else if (l.kind === "boundary") {
-            map.addLayer({ id, type: "line", source: id, layout: { visibility: vis }, paint: { "line-color": "#38d0e6", "line-width": 1.5, "line-dasharray": [3, 2] } }, "draw-fill");
-          } else {
-            map.addLayer({ id, type: "fill", source: id, layout: { visibility: vis }, paint: { "fill-color": "#ff5d5d", "fill-opacity": st.opacity } }, "draw-fill");
-          }
+      try {
+        for (const l of LAYERS) {
+          if (map.getLayer(`job-${l.kind}`)) map.removeLayer(`job-${l.kind}`);
+          if (map.getSource(`job-${l.kind}`)) map.removeSource(`job-${l.kind}`);
         }
-        next[l.kind] = st;
+        const next: Partial<Record<LayerKind, LayerState>> = {};
+        const extent: LonLat[] = [];
+        for (const f of fetched) {
+          if (f.status !== "fulfilled") continue; // a view that cannot be derived is skipped; the product still downloads
+          const { l } = f.value;
+          const prev = layersRef.current[l.kind];
+          const st: LayerState = { on: prev?.on ?? l.on, opacity: prev?.opacity ?? l.opacity };
+          const id = `job-${l.kind}`;
+          const vis = st.on ? "visible" : "none";
+          if (f.value.type === "raster") {
+            const view = f.value.view;
+            st.view = view;
+            const corners = view.coordinates as [[number, number], [number, number], [number, number], [number, number]];
+            extent.push(...(corners as LonLat[]));
+            map.addSource(id, { type: "image", url: `${view.imageUrl}?v=${encodeURIComponent(view.png)}`, coordinates: corners });
+            // Linear, not "nearest": MapLibre 5.24 draws an image source resampled "nearest" as black, at any zoom
+            // (seen in Chromium on SwiftShader and on Intel Mesa, in both builds).
+            map.addLayer(
+              { id, type: "raster", source: id, layout: { visibility: vis }, paint: { "raster-opacity": st.opacity, "raster-fade-duration": 0, "raster-resampling": "linear" } },
+              "draw-fill",
+            );
+          } else {
+            map.addSource(id, { type: "geojson", data: f.value.data });
+            if (l.kind === "contours_geojson") {
+              map.addLayer({ id, type: "line", source: id, layout: { visibility: vis }, paint: { "line-color": "#c9a46a", "line-opacity": 0.75, "line-width": ["case", ["==", ["get", "idx"], 1], 1.6, 0.6] } }, "draw-fill");
+            } else if (l.kind === "boundary") {
+              map.addLayer({ id, type: "line", source: id, layout: { visibility: vis }, paint: { "line-color": "#38d0e6", "line-width": 1.5, "line-dasharray": [3, 2] } }, "draw-fill");
+            } else {
+              map.addLayer({ id, type: "fill", source: id, layout: { visibility: vis }, paint: { "fill-color": "#ff5d5d", "fill-opacity": st.opacity } }, "draw-fill");
+            }
+          }
+          next[l.kind] = st;
+        }
+        setLayers(next);
+        const b = bbox(extent);
+        if (b && fittedFor.current !== ws.jobId) {
+          fittedFor.current = ws.jobId;
+          // Keep the job clear of the layer panel (top right) where the map is wide enough to.
+          const wide = map.getContainer().clientWidth > 700;
+          map.fitBounds(b, { padding: { top: 48, bottom: 48, left: 48, right: wide ? 300 : 48 }, duration: 900, maxZoom: 20 });
+        }
+      } catch {
+        // A throw from addSource/addLayer used to leave `loading` stuck and the rejection unhandled.
+      } finally {
+        if (!cancelled) setLoading(false);
       }
-      setLayers(next);
-      setLoading(false);
-      const b = bbox(extent);
-      if (b && fittedFor.current !== ws.jobId) {
-        fittedFor.current = ws.jobId;
-        // Keep the job clear of the layer panel (top right) where the map is wide enough to.
-        const wide = map.getContainer().clientWidth > 700;
-        map.fitBounds(b, { padding: { top: 48, bottom: 48, left: 48, right: wide ? 300 : 48 }, duration: 900, maxZoom: 20 });
-      }
-    })();
+    })().catch(() => {
+      if (!cancelled) setLoading(false);
+    });
     return () => {
       cancelled = true;
     };

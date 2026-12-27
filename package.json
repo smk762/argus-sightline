@@ -1,6 +1,6 @@
 {
   "name": "argus-sightline",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "engines": { "node": ">=22" },
@@ -8,7 +8,7 @@
     "postinstall": "node scripts/copy-wasm.mjs",
     "dev": "next dev",
     "build": "next build",
-    "build:pages": "SIGHTLINE_STATIC=1 next build && SIGHTLINE_STATIC=1 node scripts/csp.mjs out && node scripts/check-static.mjs out",
+    "build:pages": "SIGHTLINE_STATIC=1 next build && SIGHTLINE_STATIC=1 node scripts/csp.mjs out && node scripts/crawl-files.mjs out && node scripts/check-static.mjs out",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
@@ -40,6 +40,6 @@
     "json-schema-to-typescript": "16.0.0",
     "tailwindcss": "^4",
     "typescript": "^5",
-    "vitest": "4.1.11"
+    "vitest": "4.1.12"
   }
 }

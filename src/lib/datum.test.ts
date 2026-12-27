@@ -30,6 +30,12 @@ describe("describeDatum", () => {
     expect(d?.detail).toMatch(/ASSUMED/);
   });
 
+  // Degrees have no factor in metres: argus-survey 0.5.0 sends null (a lon/lat source), which job.json used to be refused for.
+  it("describes a CRS whose unit has no factor in metres", () => {
+    const lonLat = { name: "GDA2020", kind: "GeographicCRS", epsg: 7844, units: "degree", unit_factor: null };
+    expect(describeDatum({ definition: "EPSG:7844", name: "GDA2020", horizontal: lonLat })).toMatchObject({ horizontalCode: "EPSG:7844", units: "degree" });
+  });
+
   it("reports no datum at all", () => {
     expect(describeDatum({ definition: "EPSG:7850", name: "x", horizontal: h })?.status).toBe("none");
     expect(describeDatum(null)).toBeNull();

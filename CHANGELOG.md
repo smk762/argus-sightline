@@ -4,6 +4,48 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-27
+
+### Changed
+- **Synced to argus-survey 0.5.0** (`202f8c6`, from `340f302`): the wire pin and generated types, the imported docs, the demo record, the README's demo table and the hosted demo's tape. The console shows a step that failed as failed (survey 0.4.0 added that state), and re-ingesting a job warns that it clears every earlier result, as survey now does. Survey's own viewer is retired, so its screenshot is gone from the docs.
+- **Run some volumes again.** If you re-ran surfaces for only some of them at another resolution, an older argus-survey could work out volumes, cut/fill and change on the wrong grid, with no error. 0.5.0 fixes it; [survey's changelog](https://github.com/smk762/argus-survey/blob/v0.5.0/CHANGELOG.md) says how to get a clean report.
+- **`compose.yaml` runs `argus-survey:0.5.0`** by default instead of `latest`, and needs 0.5.0 or later. If `SURVEY_IMAGE` in your `.env` names an older image, or `../argus-survey` is an older checkout, update it: it ignores the settings below without a message, so it is read-only and refuses this UI's origin.
+- `SURVEY_ALLOW_PROCESS` and `SURVEY_CORS_ORIGINS` are now `ARGUS_SURVEY_ALLOW_PROCESS` and `ARGUS_SURVEY_CORS_ORIGINS`, as in argus-survey (smk762/argus-cortex#409). An `.env` with the old names still works, and the new name wins when both are set. The survey container gets only the new names. A compose override that sets an old name on the survey container should use the new one.
+- dh-shared 1.2.14: the hosted demo's family strip lists Proof and vramstoker (which was Iris).
+- **Breaking:** the API base the browser uses is now `ARGUS_SURVEY_BROWSER_URL` (was `ARGUS_SURVEY_URL`), in the image, `compose.yaml` and `.env.example`. argus-cortex 0.16 made `ARGUS_SURVEY_URL` the suite-wide address *servers* use to reach argus-survey (`http://survey:8107`), and a host that set it would have handed the browser an address it can't reach (smk762/argus-cortex#209). To migrate, rename the variable wherever you set it for this UI (`.env`, `docker run -e`, a compose file). A value that is a path (starts with one `/`, such as `/api/survey`) is still read under the old name, with a deprecation warning. Any other value under the old name is ignored by the UI, with a warning that names the variable, and the browser gets the default `http://localhost:8107`. An empty `ARGUS_SURVEY_URL` no longer means same origin: set `ARGUS_SURVEY_BROWSER_URL=` for that. `make demo-record` and `make tape` call the API from Node, which is the suite-wide meaning, so they still read `ARGUS_SURVEY_URL`.
+- CI calls argus-ci at its `v1.0.0` release, pinned by commit SHA, instead of the moving `@v1` tag; Dependabot proposes each later argus-ci release as a PR.
+- Dependabot waits seven days before proposing a GitHub Actions release, and every other third-party action is pinned to the commit its major tag names.
+- `make up` and `make up-published` refuse to start a stack that publishes the survey API beyond loopback while `ARGUS_SURVEY_ALLOW_PROCESS=1`: the API has no authentication, so anyone who could reach it could run steps. Set `ARGUS_SURVEY_ALLOW_PROCESS=0` for a browse-only deployment. The survey container's start command refuses the same pair, so a plain `docker compose up` doesn't get round it. To run steps behind an authenticating proxy, keep `SURVEY_BIND` on loopback.
+- A manual run of the Pages deploy deploys only `dev` or a release tag, never another branch.
+- CI cancels an older run only on a pull request; every push to `main` or `dev` runs to the end. Its `dh-shared` check runs the checker published beside the manifest, not the vendored copy a change could edit.
+- `survey-drift.yml` grants `issues: write` to its job alone; every workflow's top-level token is read-only.
+
+### Added
+- The hosted demo serves `robots.txt` and `sitemap.xml`; the sitemap lists each page's canonical link.
+- The hosted demo deploys itself: `.github/workflows/pages.yml` publishes the demo and checks the live site serves that build. A `v*` tag deploys production, and only once CI has passed on the tagged commit; every `dev` commit that passes CI deploys to staging (`noindex`).
+- The hosted demo has Open Graph and Twitter card tags and a canonical link on every page.
+- The hosted demo's CSP allows the Cloudflare Web Analytics script, which Cloudflare adds at the edge.
+- `compose.yaml` labels the survey container for the suite directory (smk762/argus-cortex#212): `argus.peer: survey`, `argus.service: argus-survey`, `argus.health: /health` and `argus.port: "8107"`, with `ARGUS_PEER=survey` in its environment, as argus-survey's own compose file does. argus-iris's agents read the labels; nothing else does. The UI and the one-shot `kit` job carry none. A survey image built before argus-cortex 0.16's health contract is listed with its health marked off contract.
+- `docs/adr/`: architecture decision records in the suite's MADR format (argus-cortex ADR-0001), with an index and the template. Sixteen records backfilled from `CLAUDE.md` and merged PRs, each citing its sources, accepted in smk762/argus-sightline#69 (smk762/argus-sightline#67).
+
+### Fixed
+- "Ingest only" waits on the same checks as the panel's other run button; the surface volume base isn't offered without a raster, and empty column names are dropped; the demo card and the doctor panel stop loading when the API fails; a cyclic COPC hierarchy can't loop the point view, which now releases its WebGL context when closed; the stockpile truth check applies only to the kit's two epochs; values that round to zero no longer read "-0.0".
+- The map no longer stays on "loading" when adding a layer throws.
+- The list of point clouds to re-ingest no longer shrinks to nothing in a short window.
+- Every step asks the server again whether it is read-only, so restarting survey with steps turned on or off no longer needs a page reload.
+- Tooling: `scripts/check-static.mjs` checks the tape's recorded HTML too (no script, no API reference) and that `_headers` sandboxes the tape, and `scripts/csp.mjs` refuses a tape URL at the site root, which would have sandboxed every page.
+- Replacing an ingested job's cloud shows the Datums and Core pipeline settings again, filled from the job's recorded datum, operation, crop and grid. They were hidden once the job had an ingest record, yet the request still sent them, so a re-ingest silently fell back to the form's defaults; anything the last run used that can't be read back is named in a warning.
+- Cut/fill no longer runs over the whole design when "Draw on map" has nothing drawn or "Polygon file" has no file: the run waits for a polygon, and "Whole design" is the only way to send none.
+- The 3D view tears down the previous cloud when the current job has none (another job, or a product gone during re-ingest), instead of leaving another job's points on screen as this one's.
+- The warning about a malformed `ARGUS_SURVEY_BROWSER_URL` names the variable, not its value, which can carry credentials.
+- A drawn cut/fill or volume zone counts only when it closes into a ring with area. An empty drawing, or one with fewer than three distinct corners, sent a degenerate polygon while the form showed a zone; the run now waits for a real one.
+- Tooling: `scripts/check-static.mjs` reports a broken tape (no views or products, a file that isn't JSON, a missing view) instead of crashing before printing its problems; `scripts/lock-drift.mjs` refuses a `--max` that isn't a whole number rather than passing every lock; `scripts/record-tape.mjs` keeps the previous tape when a recording fails part way; and the hosted demo's browser check serves `out/` through `scripts/serve-out.mjs`, which stays inside `out/`, answers a bad request instead of dying, and sends 416 for a range outside the file.
+- Heading anchors in the imported survey docs are built from the heading's rendered text, as GitHub builds them. Emphasis marks, inline tags, image alt text and badge links no longer end up in an anchor, so `#…` links to those headings land.
+- Tooling: `scripts/lock-drift.mjs origin/main` compares against `origin/main` (with no `--max`, the ref was ignored and the check used `origin/dev`); `scripts/check-static.mjs` relaxes its port check only for pages under `out/docs/`, not for siblings such as `out/docs.html`; and `scripts/demo-e2e.mjs` finds `out/` when the checkout path contains a space.
+
+### Security
+- Dependency updates clear the Dependabot alerts open after 0.2.0 (lockfile refresh within existing ranges, and vitest 4.1.12).
+
 ## [0.2.0] - 2026-11-19
 
 ### Added
@@ -68,7 +110,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 - The compose stack showed OpenStreetMap tiles without OSM's attribution, because compose names OSM's tile URL explicitly (#9).
 
-[Unreleased]: https://github.com/smk762/argus-sightline/compare/v0.2.0...dev
+[Unreleased]: https://github.com/smk762/argus-sightline/compare/v0.3.0...dev
+[0.3.0]: https://github.com/smk762/argus-sightline/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/smk762/argus-sightline/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/smk762/argus-sightline/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/smk762/argus-sightline/releases/tag/v0.1.0

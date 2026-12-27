@@ -21,6 +21,7 @@ import {
   type SurveyEvent,
 } from "@/lib/surveyApi";
 import { seconds } from "@/lib/format";
+import { stepLine } from "@/lib/stepLine";
 import { nextStep, type StepDef } from "@/lib/workflow";
 import { AppHeader } from "@/components/AppHeader";
 import { Banner, Button, cx, Segmented, Spinner } from "@/components/ui";
@@ -104,10 +105,7 @@ export function Workspace({ jobId, demo }: { jobId: string; demo: boolean }) {
         switch (e.event) {
           case "step":
             if (e.data.state === "start") setRunning((r) => (r ? { ...r, sub: e.data.step } : r));
-            push(
-              "step",
-              e.data.state === "start" ? `  ${e.data.step} …` : `  ${e.data.step} done in ${seconds(e.data.seconds)}`,
-            );
+            push(e.data.state === "failed" ? "error" : "step", stepLine(e.data));
             break;
           case "command":
             push(
