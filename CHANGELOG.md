@@ -31,6 +31,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 - "Ingest only" waits on the same checks as the panel's other run button; the surface volume base isn't offered without a raster, and empty column names are dropped; the demo card and the doctor panel stop loading when the API fails; a cyclic COPC hierarchy can't loop the point view, which now releases its WebGL context when closed; the stockpile truth check applies only to the kit's two epochs; values that round to zero no longer read "-0.0".
 - The map no longer stays on "loading" when adding a layer throws.
+- The list of point clouds to re-ingest no longer shrinks to nothing in a short window.
 - Every step asks the server again whether it is read-only, so restarting survey with steps turned on or off no longer needs a page reload.
 - Tooling: `scripts/check-static.mjs` checks the tape's recorded HTML too (no script, no API reference) and that `_headers` sandboxes the tape, and `scripts/csp.mjs` refuses a tape URL at the site root, which would have sandboxed every page.
 - Replacing an ingested job's cloud shows the Datums and Core pipeline settings again, filled from the job's recorded datum, operation, crop and grid. They were hidden once the job had an ingest record, yet the request still sent them, so a re-ingest silently fell back to the form's defaults; anything the last run used that can't be read back is named in a warning.
