@@ -19,6 +19,16 @@ describe("the committed tape", () => {
   });
 });
 
+describe("a step that failed inside a pipeline run", () => {
+  it("can't be replayed", () => {
+    const step = (name: string, state: string) => ({ t: 0, event: "step" as const, data: { step: name, state } });
+    const events = [step("qa", "start"), step("qa", "done"), step("ground", "start"), step("ground", "failed")];
+    const failed: Tape = { ...tape, runs: [{ job: tape.job, step: "run", body: {}, events }] };
+    expect([...recordedSteps(failed, tape.job)].sort()).toEqual(["qa", "run"]);
+    expect(eventsFor(failed, tape.job, "ground")).toBeNull();
+  });
+});
+
 describe("eventsFor", () => {
   it("gives a step its own run when it has one", () => {
     const events = eventsFor(tape, tape.job, "volume")!;

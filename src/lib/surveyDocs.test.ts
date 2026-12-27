@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import pins from "../../schema/pins.json";
 import {
   DOC_PAGES,
@@ -119,13 +119,27 @@ describe("resolveDocLink", () => {
 });
 
 describe("resolveDocImage", () => {
-  it("serves imported images from this origin and nothing else", () => {
-    expect(resolveDocImage("https://raw.githubusercontent.com/smk762/argus-survey/main/docs/img/viewer.png", "README.md")).toBe(
-      "/docs/survey/img/viewer.png",
-    );
-    expect(resolveDocImage("img/viewer.png", "docs/methods.md")).toBe("/docs/survey/img/viewer.png");
-    expect(resolveDocImage("https://example.com/x.png", "README.md")).toBeNull();
-    expect(resolveDocImage("img/missing.png", "docs/methods.md")).toBeNull();
+  // survey's docs show no image since 0.4.0 retired its viewer, so the import that has one is made up here.
+  it("serves imported images from this origin and nothing else", async () => {
+    const survey = { ...pins.survey, docs: { ...imported, "docs/img/map.png": "0".repeat(64) } };
+    vi.resetModules();
+    vi.doMock("../../schema/pins.json", () => ({ default: { survey } }));
+    try {
+      const { resolveDocImage: image } = await import("@/lib/surveyDocs");
+      expect(image("https://raw.githubusercontent.com/smk762/argus-survey/main/docs/img/map.png", "README.md")).toBe("/docs/survey/img/map.png");
+      expect(image("img/map.png", "docs/methods.md")).toBe("/docs/survey/img/map.png");
+      expect(image("https://example.com/x.png", "README.md")).toBeNull();
+      expect(image("img/missing.png", "docs/methods.md")).toBeNull();
+      const { renderSurveyDoc: render } = await import("@/lib/surveyMarkdown");
+      expect(render("![Map](docs/img/map.png)\n", "README.md")).toContain('src="/docs/survey/img/map.png"');
+    } finally {
+      vi.doUnmock("../../schema/pins.json");
+      vi.resetModules();
+    }
+  });
+
+  it("has nothing for an image that is no longer imported", () => {
+    expect(resolveDocImage("img/viewer.png", "docs/methods.md")).toBeNull();
   });
 });
 
@@ -177,10 +191,9 @@ describe("renderSurveyDoc", () => {
     expect(readme).not.toContain("img.shields.io");
   });
 
-  it("puts tables in their own scroll box and serves images locally", () => {
+  it("puts tables in their own scroll box and loads no image from GitHub", () => {
     const html = renderSurveyDoc(read("README.md"), "README.md");
     expect(html).toContain('<div class="doc-table"><table>');
-    expect(html).toContain('src="/docs/survey/img/viewer.png"');
     expect(html).not.toContain("raw.githubusercontent.com");
   });
 

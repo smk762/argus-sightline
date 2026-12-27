@@ -24,10 +24,16 @@ describe("survey-drift.yml's issue", () => {
     expect(lookup).not.toMatch(/--jq '\.\[0\]/);
   });
 
+  // A release's merge commit is on survey's main alone: compared by sha, a pin at a release read as behind for ever.
+  it("counts the commits dev has and the pin lacks, not whether the shas match", () => {
+    expect(workflow).toContain('compare/${pinned}...${head}" --jq .ahead_by');
+    expect(workflow).not.toContain('"$pinned" = "$head"');
+  });
+
   // Audit pack-argus-sightline-3af176fd98: the caught-up path exited without touching the open issue.
   it("is closed once the pin catches up, and edited or opened only while it is behind", () => {
     const lookup = at(/^\s*existing=\$\(/m);
-    const caughtUp = at('if [ "$pinned" = "$head" ]; then');
+    const caughtUp = at('if [ "$behind" = 0 ]; then');
     const close = at('gh issue close "$existing"');
     const exit = workflow.indexOf("exit 0", caughtUp);
     const edit = at('gh issue edit "$existing"');

@@ -226,13 +226,16 @@ describe("compose.yaml's survey container, from what .env sets", () => {
     return value;
   };
 
-  /** Runs the survey service's start wrapper with a stub `argus-survey` that prints the setting it was given. */
-  const start = (env: Env) => {
+  /**
+   * Runs the survey service's start wrapper with a stub `argus-survey` that prints the setting it was given.
+   * `override` is what a compose override adds to the container's environment.
+   */
+  const start = (env: Env, override: Env = {}) => {
     const block = /^      - \|\n((?: {8}.*\n)+)/m.exec(compose)?.[1] ?? "";
     expect(block).toContain("exec argus-survey serve");
     const script = block.replace(/^ {8}/gm, "").replaceAll("$$", "$");
-    const names = ["ARGUS_SURVEY_ALLOW_PROCESS", "SURVEY_ALLOW_PROCESS", "SURVEY_BIND"];
-    const container = Object.fromEntries(names.map((n) => [n, resolve(n, env)]));
+    const names = ["ARGUS_SURVEY_ALLOW_PROCESS", "SURVEY_BIND"];
+    const container = { ...Object.fromEntries(names.map((n) => [n, resolve(n, env)])), ...override };
     const run = spawnSync("/bin/sh", ["-c", script], { env: { NODE_ENV: "test", PATH: `${bin}:/usr/bin:/bin`, ...container }, encoding: "utf8" });
     return { status: run.status, out: run.stdout.trim(), err: run.stderr };
   };
@@ -240,13 +243,13 @@ describe("compose.yaml's survey container, from what .env sets", () => {
   const NEW = "ARGUS_SURVEY_ALLOW_PROCESS";
   const OLD = "SURVEY_ALLOW_PROCESS";
 
-  it("refuses a wider bind unless every name set is 0", async () => {
+  it("refuses a wider bind unless the setting resolves to 0, the new name winning", async () => {
     const { openSteps } = await import("../../scripts/survey-guard.mjs");
     const cases: [Env, boolean][] = [
       [{}, false],
       [{ [OLD]: "1" }, false],
       [{ [NEW]: "1" }, false],
-      [{ [NEW]: "0", [OLD]: "1" }, false],
+      [{ [NEW]: "0", [OLD]: "1" }, true],
       [{ [NEW]: "1", [OLD]: "0" }, false],
       [{ [NEW]: "", [OLD]: "" }, false],
       [{ [OLD]: "0" }, true],
@@ -258,30 +261,47 @@ describe("compose.yaml's survey container, from what .env sets", () => {
       const what = JSON.stringify(env);
       const { status, out, err } = start({ ...env, SURVEY_BIND: "0.0.0.0" });
       expect(status, what).toBe(safe ? 0 : 1);
-      if (safe) expect(out, what).toBe("started new=0 old=0");
+      if (safe) expect(out, what).toBe("started new=0 old=");
       else expect(err, what).toMatch(/refusing[\s\S]*no authentication/);
       // The make guard, on the same resolved environment, agrees.
-      const environment = { [NEW]: resolve(NEW, env), [OLD]: resolve(OLD, env) };
+      const environment = { [NEW]: resolve(NEW, env) };
       const stack = { services: { survey: { ports: [{ host_ip: "0.0.0.0", published: "8107" }], environment } } };
       expect(openSteps(stack) === null, `make guard, ${what}`).toBe(safe);
     }
   });
 
-  it("gives an image that reads either name the same setting on loopback, the new name winning", () => {
-    expect(start({}).out).toBe("started new=1 old=1");
-    expect(start({ [OLD]: "0" }).out).toBe("started new=0 old=0");
-    expect(start({ [NEW]: "0" }).out).toBe("started new=0 old=0");
-    expect(start({ [NEW]: "0", [OLD]: "1" }).out).toBe("started new=0 old=0");
-    expect(start({ [NEW]: "1", [OLD]: "0" }).out).toBe("started new=1 old=1");
+  it("refuses a wider bind when an override still turns steps on by the old name", () => {
+    const { status, err } = start({ [NEW]: "0", SURVEY_BIND: "0.0.0.0" }, { [OLD]: "1" });
+    expect(status).toBe(1);
+    expect(err).toMatch(/refusing[\s\S]*no authentication/);
   });
 
-  it("gives both names of the CORS origins the same value, whichever is set", () => {
-    const origins = (env: Env) => ["ARGUS_SURVEY_CORS_ORIGINS", "SURVEY_CORS_ORIGINS"].map((n) => resolve(n, env));
+  it("gives survey the new name only, read from either name in .env, the new one winning", () => {
+    expect(start({}).out).toBe("started new=1 old=");
+    expect(start({ [OLD]: "0" }).out).toBe("started new=0 old=");
+    expect(start({ [NEW]: "0" }).out).toBe("started new=0 old=");
+    expect(start({ [NEW]: "0", [OLD]: "1" }).out).toBe("started new=0 old=");
+    expect(start({ [NEW]: "1", [OLD]: "0" }).out).toBe("started new=1 old=");
+    expect(compose).not.toMatch(/^      SURVEY_(ALLOW_PROCESS|CORS_ORIGINS):/m);
+  });
+
+  it("takes the CORS origins from either name", () => {
+    const origins = (env: Env) => resolve("ARGUS_SURVEY_CORS_ORIGINS", env);
     const [a, b] = ["https://a.example", "https://b.example"];
-    expect(origins({})).toEqual(Array(2).fill("http://localhost:3107"));
-    expect(origins({ UI_PORT: "4000" })).toEqual(Array(2).fill("http://localhost:4000"));
-    expect(origins({ SURVEY_CORS_ORIGINS: b })).toEqual([b, b]);
-    expect(origins({ ARGUS_SURVEY_CORS_ORIGINS: a })).toEqual([a, a]);
-    expect(origins({ ARGUS_SURVEY_CORS_ORIGINS: a, SURVEY_CORS_ORIGINS: b })).toEqual([a, a]);
+    expect(origins({})).toBe("http://localhost:3107");
+    expect(origins({ UI_PORT: "4000" })).toBe("http://localhost:4000");
+    expect(origins({ SURVEY_CORS_ORIGINS: b })).toBe(b);
+    expect(origins({ ARGUS_SURVEY_CORS_ORIGINS: a })).toBe(a);
+    expect(origins({ ARGUS_SURVEY_CORS_ORIGINS: a, SURVEY_CORS_ORIGINS: b })).toBe(a);
+  });
+
+  // An image before 0.5.0 ignores the ARGUS_SURVEY_* names, and `latest` can move past what the UI is synced to.
+  it("defaults to one survey release, the synced one when the pin is a release", () => {
+    const tags = [...compose.matchAll(/image: \$\{SURVEY_IMAGE:-ghcr\.io\/smk762\/argus-survey:([^}]+)\}/g)].map((m) => m[1]);
+    expect(tags).toHaveLength(2);
+    expect(tags[0]).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(new Set(tags).size).toBe(1);
+    const { version } = JSON.parse(read("schema/pins.json")).survey as { version: string };
+    if (/^\d+\.\d+\.\d+$/.test(version)) expect(tags[0]).toBe(version);
   });
 });

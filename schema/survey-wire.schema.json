@@ -975,9 +975,16 @@
           "type": "boolean"
         },
         "unit_factor": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
           "default": 1.0,
-          "title": "Unit Factor",
-          "type": "number"
+          "title": "Unit Factor"
         },
         "units": {
           "default": "metre",
@@ -1435,7 +1442,7 @@
     },
     "FileRef": {
       "additionalProperties": false,
-      "description": "A file pinned by digest. ``path`` is relative to the job dir for products, absolute for inputs.",
+      "description": "A file pinned by digest. ``path`` is relative to the job dir for products, absolute for inputs.\n\nOver the API (``GET /jobs/{id}``, SSE) the host's data and jobs roots read ``$SURVEY_DATA_DIR`` and\n``$SURVEY_JOBS_DIR``, in paths and in recorded argv alike; ``job.json`` on disk keeps them exact.",
       "properties": {
         "path": {
           "title": "Path",
@@ -1537,6 +1544,10 @@
         },
         "method": {
           "default": "smrf",
+          "enum": [
+            "smrf",
+            "csf"
+          ],
           "title": "Method",
           "type": "string"
         },
@@ -1672,7 +1683,7 @@
     },
     "HealthInfo": {
       "additionalProperties": false,
-      "description": "``GET /health``. ``read_only`` is true unless ``SURVEY_ALLOW_PROCESS`` is set: clients disable writes on it.",
+      "description": "``GET /health``. ``read_only`` is true unless ``ARGUS_SURVEY_ALLOW_PROCESS`` is set: clients disable writes on it.",
       "properties": {
         "read_only": {
           "title": "Read Only",
@@ -1888,7 +1899,7 @@
     },
     "InputRecord": {
       "additionalProperties": false,
-      "description": "An input file, pinned. ``path`` is absolute.",
+      "description": "An input file, pinned. ``path`` is absolute in ``job.json``; over the API, ``$SURVEY_DATA_DIR/\u2026`` when the\nfile is under the data root.",
       "properties": {
         "path": {
           "title": "Path",
@@ -2704,6 +2715,10 @@
         },
         "method": {
           "default": "smrf",
+          "enum": [
+            "smrf",
+            "csf"
+          ],
           "title": "Method",
           "type": "string"
         },
@@ -2915,7 +2930,7 @@
     },
     "StepEvent": {
       "additionalProperties": false,
-      "description": "SSE ``step``: a (sub-)step started or finished (``run`` reports each of its steps).",
+      "description": "SSE ``step``: a (sub-)step started, finished or failed (``run`` reports each of its steps).",
       "properties": {
         "seconds": {
           "anyOf": [
@@ -2932,7 +2947,8 @@
         "state": {
           "enum": [
             "start",
-            "done"
+            "done",
+            "failed"
           ],
           "title": "State",
           "type": "string"
@@ -3446,21 +3462,25 @@
     },
     "ZoneVolume": {
       "additionalProperties": false,
-      "description": "Volumes between an upper and a lower surface over one polygon (all positive numbers).",
+      "description": "Volumes between an upper and a lower surface over one polygon.\n\nAreas and the above/below volumes are non-negative; ``net_m3`` and ``ground_net_m3`` are signed (above \u2212 below),\nas in ``VolumeReport.sign_convention``.",
       "properties": {
         "above_m3": {
+          "minimum": 0,
           "title": "Above M3",
           "type": "number"
         },
         "area_above_m2": {
+          "minimum": 0,
           "title": "Area Above M2",
           "type": "number"
         },
         "area_below_m2": {
+          "minimum": 0,
           "title": "Area Below M2",
           "type": "number"
         },
         "area_m2": {
+          "minimum": 0,
           "title": "Area M2",
           "type": "number"
         },
@@ -3481,6 +3501,7 @@
           "title": "Base Fit Rms M"
         },
         "below_m3": {
+          "minimum": 0,
           "title": "Below M3",
           "type": "number"
         },
@@ -3499,6 +3520,7 @@
         "ground_above_m3": {
           "anyOf": [
             {
+              "minimum": 0,
               "type": "number"
             },
             {
@@ -3511,6 +3533,7 @@
         "ground_area_m2": {
           "anyOf": [
             {
+              "minimum": 0,
               "type": "number"
             },
             {
@@ -3523,6 +3546,7 @@
         "ground_below_m3": {
           "anyOf": [
             {
+              "minimum": 0,
               "type": "number"
             },
             {

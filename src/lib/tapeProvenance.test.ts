@@ -116,9 +116,15 @@ function strayRequestFiles(body: unknown): string[] {
   return [...new Set([...named, ...fromTokens])];
 }
 
-/** Every string in `value`, however deep. */
+/**
+ * `s` with the placeholders the API writes for its data and jobs roots (argus-survey 0.4.0 on) turned back into the
+ * image's directories, so a path is checked the same way under either spelling.
+ */
+const expandRoots = (s: string): string => s.replaceAll("$SURVEY_DATA_DIR", "/data/in").replaceAll("$SURVEY_JOBS_DIR", "/data/jobs");
+
+/** Every string in `value`, however deep, with survey's root placeholders expanded. */
 function strings(value: unknown): string[] {
-  if (typeof value === "string") return [value];
+  if (typeof value === "string") return [expandRoots(value)];
   if (Array.isArray(value)) return value.flatMap(strings);
   if (value && typeof value === "object") return Object.values(value).flatMap(strings);
   return [];
@@ -253,6 +259,16 @@ describe("the provenance checks themselves", () => {
     expect(drawnExtras(leaky, ["xs1"])).toEqual(["collection.name", "collection.crs", "features[0].id", 'features[0].properties.name="Acme pile"']);
   });
 
+  // argus-survey 0.4.0 on names its roots by placeholder over the API: without expanding them, no path was checked as an input.
+  it("read survey's root placeholders as the directories they stand for", () => {
+    const ok = { inputs: [{ path: "$SURVEY_DATA_DIR/usgs-3dep/site.laz" }], commands: ["pdal translate $SURVEY_DATA_DIR/usgs-3dep/site.laz $SURVEY_JOBS_DIR/j/a.laz"] };
+    expect(strayPaths(ok, "j")).toEqual([]);
+    expect(dataInPaths(ok)).toHaveLength(2);
+    const bad = ["x $SURVEY_DATA_DIR/client/a.laz", "--filename=$SURVEY_JOBS_DIR/other/a.tif", "y $SURVEY_DATA_DIR/../home/a.laz", "z $SURVEY_DATA_DIR"];
+    expect(strayPaths({ commands: bad }, "j")).toEqual(["/data/in/client/a.laz", "/data/jobs/other/a.tif", "/data/in/../home/a.laz", "/data/in"]);
+    expect(strayRequestFiles({ inputs: ["$SURVEY_DATA_DIR/client/a.laz"] })).not.toEqual([]);
+  });
+
   it("find input paths inside command lines and joined flags, not only whole strings", () => {
     const sidecar = { commands: ["pdal translate /data/in/client/a.laz out.laz", "--filename=/data/in/client/b.laz", "x '/data/in/c/d.tif'"] };
     expect(dataInPaths(sidecar)).toEqual(["/data/in/client/a.laz", "/data/in/client/b.laz", "/data/in/c/d.tif"]);
@@ -285,7 +301,7 @@ describe("the tape's provenance", () => {
   });
 
   it("read only public inputs, as the sidecar and its command lines show", () => {
-    const paths = [...job.inputs.map((i: { path: string }) => i.path), ...dataInPaths(job)];
+    const paths = [...job.inputs.map((i: { path: string }) => expandRoots(i.path)), ...dataInPaths(job)];
     expect(paths.length).toBeGreaterThan(0);
     for (const path of paths) {
       expect(path.startsWith("/data/in/"), path).toBe(true);
