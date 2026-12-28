@@ -112,7 +112,10 @@ const page = extract((state) => {
       : [],
     foreignImages: docs
       ? Array.from(doc.images)
-          .filter((i) => new URL(i.src, here.href).origin !== here.origin)
+          .filter((i) => {
+            const url = new URL(i.src, here.href);
+            return !["data:", "blob:"].includes(url.protocol) && url.origin !== here.origin;
+          })
           .map((i) => i.src)
       : [],
   };
