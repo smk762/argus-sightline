@@ -18,8 +18,8 @@ CLAUDE.md's "Must never happen (gaps)" until one does. Tests are vitest files in
 | A forced re-ingest sends datum, crop or pipeline settings the panel hides (or silently drops the job's recorded ones) | `src/lib/rules.test.ts` ("a forced re-ingest sends only what the panel shows"); `src/lib/reingest.test.ts` (settings read back from `job.json`, the rest listed as unrecovered) |
 | The CSP loosens (`'unsafe-inline'`, no nonce, a page without CSP) | `src/lib/csp.test.ts:5`, `src/lib/pagesCsp.test.ts:5,16`, `scripts/check-static.mjs` (`pageProblems`) |
 | The tape's recorded HTML runs a script or leaves its sandbox (it has no CSP `<meta>`; `_headers` gives the tape `default-src 'none'; sandbox`, and a root tape URL would give that to every page) | `scripts/check-static.mjs` (`tapePageProblems`, `tapeHeaderProblems`; CI `build:pages`), `scripts/csp.mjs` (`sameOriginTape` refuses the root); tests in `src/lib/checkStatic.test.ts`, `src/lib/pagesCsp.test.ts` |
-| The static export ships an API route or points at an API | `scripts/check-static.mjs:25,35-36` (CI `build:pages`, `ci.yml:37`) |
-| `vendor/dh/` is edited | CI `dh-shared` (`ci.yml:39-53`), with the published checker, never the vendored copy a change could edit (`src/lib/workflows.test.ts`); `public/dh-theme.js` copy: `src/lib/shared.test.ts:42` |
+| The static export ships an API route or points at an API | `scripts/check-static.mjs:25,35-36` (CI `build:pages`, `ci.yml:38`) |
+| `vendor/dh/` is edited | CI `dh-shared` (`ci.yml:40-54`), with the published checker, never the vendored copy a change could edit (`src/lib/workflows.test.ts`); `public/dh-theme.js` copy: `src/lib/shared.test.ts:42` |
 | A dependency beyond next/react/maplibre-gl/three/copc/laz-perf/marked is added without asking | `src/lib/rules.test.ts:21-26` |
 | Dead code lands: a file, export or dependency nothing uses | CI `npm run knip` (`ci.yml`; `make check`), configured in `knip.json` |
 | A server-side proxy to the API (the browser calls it directly, over CORS) | `src/lib/rules.test.ts:30-36` (no route but the docs images, no rewrites) |
