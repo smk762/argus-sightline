@@ -7,6 +7,6 @@ services:
     build:
       context: ${SURVEY_SRC:-../argus-survey}
       args: {EXTRAS: "server,cli"}
-  kit:
+  kit: # nosemgrep: service-peer-label a one-shot job
     image: argus-survey:local
     pull_policy: never
