@@ -41,6 +41,9 @@ vi.mock("node:fs/promises", async (importOriginal) => {
 
 const { writeTogether } = await import("../../scripts/write-together.mjs");
 
+// Resolved: writeTogether renames to real paths, and the OS temp dir can sit behind a symlink (macOS /var).
+const scratch = () => realpathSync(mkdtempSync(join(tmpdir(), "write-together-")));
+
 describe("writeTogether", () => {
   let dir = "";
   afterEach(() => {
@@ -52,7 +55,7 @@ describe("writeTogether", () => {
 
   // Audit pack-argus-sightline-750ff76a52: a failed restore still removed the backup, the original's only copy.
   it("keeps the backup of a target it couldn't put back, and names it in the error", async () => {
-    dir = mkdtempSync(join(tmpdir(), "write-together-"));
+    dir = scratch();
     const [a, b] = [join(dir, "a"), join(dir, "b")];
     writeFileSync(a, "old a");
     writeFileSync(b, "old b");
@@ -71,7 +74,7 @@ describe("writeTogether", () => {
   });
 
   it("removes every backup when the rollback succeeds, and throws the original error", async () => {
-    dir = mkdtempSync(join(tmpdir(), "write-together-"));
+    dir = scratch();
     const [a, b] = [join(dir, "a"), join(dir, "b")];
     writeFileSync(a, "old a");
     writeFileSync(b, "old b");
@@ -84,7 +87,7 @@ describe("writeTogether", () => {
   // Audit pack-argus-sightline-06e2b853e4: renaming over a symlink replaced it with a plain file, and a target's mode
   // bits fell back to the umask, where writeFile keeps both.
   it("writes through a symlinked target and keeps a target's mode, as writeFile would", async () => {
-    dir = mkdtempSync(join(tmpdir(), "write-together-"));
+    dir = scratch();
     const [real, link, script] = [join(dir, "real"), join(dir, "link"), join(dir, "script")];
     writeFileSync(real, "old");
     symlinkSync(real, link);
@@ -99,7 +102,7 @@ describe("writeTogether", () => {
   });
 
   it("refuses a target named twice through a symlink", async () => {
-    dir = mkdtempSync(join(tmpdir(), "write-together-"));
+    dir = scratch();
     const [real, link] = [join(dir, "real"), join(dir, "link")];
     writeFileSync(real, "old");
     symlinkSync(real, link);
@@ -109,7 +112,7 @@ describe("writeTogether", () => {
 
   // Audit pack-argus-sightline-066587b0c0: a backup that couldn't be removed after commit used to fail the write.
   it("still succeeds when a backup cannot be removed after every rename", async () => {
-    dir = mkdtempSync(join(tmpdir(), "write-together-"));
+    dir = scratch();
     const a = join(dir, "a");
     writeFileSync(a, "old");
     fail.rm = (path) => path.endsWith(".bak");
@@ -119,7 +122,7 @@ describe("writeTogether", () => {
 
   // Audit pack-argus-sightline-5240040628: realpath does not collapse hard links to one inode.
   it("refuses two paths that are hard links to the same file", async () => {
-    dir = mkdtempSync(join(tmpdir(), "write-together-"));
+    dir = scratch();
     const [a, b] = [join(dir, "a"), join(dir, "b")];
     writeFileSync(a, "old");
     linkSync(a, b);
@@ -130,7 +133,7 @@ describe("writeTogether", () => {
 
   // Audit pack-argus-sightline-bae0c09bd1: non-existent targets named via different spellings bypassed duplicate detection.
   it("refuses non-existent targets named via different spellings or a symlinked parent", async () => {
-    dir = mkdtempSync(join(tmpdir(), "write-together-"));
+    dir = scratch();
     const sub = join(dir, "sub");
     const linkSub = join(dir, "link-sub");
     mkdirSync(sub);
@@ -145,7 +148,7 @@ describe("writeTogether", () => {
 
   // Audit pack-argus-sightline-95c343e652: dangling symlink targets were replaced with regular files and lost on rollback.
   it("writes through a dangling symlink chain and keeps the symlinks intact", async () => {
-    dir = mkdtempSync(join(tmpdir(), "write-together-"));
+    dir = scratch();
     const [dest, link1, link2] = [join(dir, "dest"), join(dir, "link1"), join(dir, "link2")];
     symlinkSync("dest", link1);
     symlinkSync("link1", link2);
@@ -159,7 +162,7 @@ describe("writeTogether", () => {
   });
 
   it("keeps a dangling symlink intact and removes its created destination on rollback", async () => {
-    dir = mkdtempSync(join(tmpdir(), "write-together-"));
+    dir = scratch();
     const [dest, link, b] = [join(dir, "dest"), join(dir, "link"), join(dir, "b")];
     symlinkSync("dest", link);
     writeFileSync(b, "old b");
@@ -173,7 +176,7 @@ describe("writeTogether", () => {
   });
 
   it("refuses a dangling symlink and its non-existent destination named together", async () => {
-    dir = mkdtempSync(join(tmpdir(), "write-together-"));
+    dir = scratch();
     const [dest, link] = [join(dir, "dest"), join(dir, "link")];
     symlinkSync("dest", link);
     await expect(writeTogether([[link, "1"], [dest, "2"]])).rejects.toThrow(/more than once/);
