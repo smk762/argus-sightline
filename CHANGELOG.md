@@ -4,6 +4,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- CI drives the hosted demo's export with Bombadil and checks `bombadil/spec.ts` in every state (report-only for now).
+
 ## [0.3.0] - 2026-12-27
 
 ### Changed
