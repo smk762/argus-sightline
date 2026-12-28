@@ -2,7 +2,7 @@ name: Survey drift
 
 # The offline half of the sync rule is `make check` (src/lib/sync.test.ts): the
 # wire pin, the recorded demo numbers and the README agree with each other. This
-# is the networked half: it flags when argus-survey's dev HEAD moves past the pin.
+# is the networked half: it flags when argus-survey's dev HEAD moves past the pin in files this repo could use.
 
 on:
   schedule:
@@ -29,16 +29,24 @@ jobs:
           # Commits dev has and the pin lacks. A release's merge commit is on survey's main only, with dev's tree, so
           # comparing the two shas would call a pin at a release behind.
           behind=$(gh api "repos/smk762/argus-survey/compare/${pinned}...${head}" --jq .ahead_by)
-          echo "pinned ${pinned}, survey dev ${head}, ${behind} commits behind"
+          # Changed files this repo could copy or run: all but survey's CI, editor and template files and its tests, so
+          # a path survey adds later counts. The API lists 300 files at most; past that, take it that something does.
+          # Listed before counting, so that a failed call stops the step instead of counting as none.
+          changed=$(gh api "repos/smk762/argus-survey/compare/${pinned}...${head}" \
+            --jq 'if (.files | length) >= 300 then "300+" else (.files[] | .filename, (.previous_filename // empty)) end')
+          relevant=$(printf '%s' "$changed" \
+            | grep -cvE '^([.](github|cursor)/|tests/|[.]suite-rules-baseline[.]json$|[.]copier-answers[.]yml$)' || true)
+          echo "pinned ${pinned}, survey dev ${head}, ${behind} commits behind, ${relevant} files this repo could use"
+          [ "$relevant" != 0 ] || behind=0
           title="Sync to argus-survey dev (pin is behind)"
-          # Search narrows by words, not the whole title, so keep only an issue titled exactly this: editing the first
-          # hit could overwrite the body of someone's own issue about a survey sync.
-          existing=$(TITLE="$title" gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"${title}\"" \
-            --limit 100 --json number,title --jq '[.[] | select(.title == env.TITLE)][0].number // empty')
+          # Every open issue, not a search: search ranks by words, so this one could fall outside the page it returns and
+          # be opened again each day. Keep only an issue titled exactly this, never someone's own issue about a sync.
+          existing=$(TITLE="$title" gh issue list --repo "$GITHUB_REPOSITORY" --state open \
+            --limit 100000 --json number,title --jq '[.[] | select(.title == env.TITLE)][0].number // empty')
           if [ "$behind" = 0 ]; then
             # Caught up: close the issue a previous run opened, so it doesn't sit there saying the pin is behind.
             if [ -n "$existing" ]; then
-              gh issue close "$existing" --repo "$GITHUB_REPOSITORY" --comment "The pin has everything on argus-survey dev (\`${head}\`) again."
+              gh issue close "$existing" --repo "$GITHUB_REPOSITORY" --comment "Nothing this repo copies or runs differs between the pin and argus-survey dev (\`${head}\`)."
             fi
             exit 0
           fi

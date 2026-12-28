@@ -77,13 +77,13 @@ export interface Truth {
  * argus-survey names a volume zone after it. A polygon the user drew or picked is something else, and the
  * analytic answer does not apply to it.
  */
-export const KIT_STOCKPILE_ZONE = "stockpile";
+const KIT_STOCKPILE_ZONE = "stockpile";
 
 /**
  * A change report's `area` is the polygon file's name (argus-survey change.py: `polygon.name`), not a feature
  * name: "stockpile.geojson" for the kit's stockpile polygon.
  */
-export const KIT_STOCKPILE_FILE = "stockpile.geojson";
+const KIT_STOCKPILE_FILE = "stockpile.geojson";
 
 /**
  * The truth for one zone of a stockpile volume: only the kit's stockpile polygon, on a kit job, with the epoch's

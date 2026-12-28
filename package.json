@@ -11,6 +11,7 @@
     "build:pages": "SIGHTLINE_STATIC=1 next build && SIGHTLINE_STATIC=1 node scripts/csp.mjs out && node scripts/crawl-files.mjs out && node scripts/check-static.mjs out",
     "start": "next start",
     "lint": "eslint",
+    "knip": "knip",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "wire:types": "node scripts/wire-types.mjs",
@@ -38,6 +39,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.2.4",
     "json-schema-to-typescript": "16.0.0",
+    "knip": "6.57.0",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "4.1.12"
