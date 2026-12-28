@@ -4,6 +4,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- CI drives the hosted demo's export with Bombadil and checks `bombadil/spec.ts` in every state (report-only for now).
+
 ### Changed
 - `compose.yaml` puts the UI's container on its own `ui` network, so it can't reach the survey API's network. A compose override that reaches the UI from another network, such as a reverse proxy, must join `ui`.
 - The opsec gate on the imported survey docs is the suite's shared one (`@dragonhound/argus-cortex/opsec`), and CI now runs it over the committed docs with the `OPSEC_DENYLIST` secret (#124).
