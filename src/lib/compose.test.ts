@@ -63,7 +63,7 @@ function mountItems(yaml: string): { key: string; text: string }[] {
   const lines = settings(yaml).split("\n");
   const items: { key: string; text: string }[] = [];
   lines.forEach((line, i) => {
-    const m = /^(\s*)(volumes|env_file):\s*(.*)$/.exec(line);
+    const m = /^(\s*)["']?(volumes|env_file)["']?:\s*(.*)$/.exec(line);
     if (!m || m[1].length === 0) return; // the top-level `volumes:` declares named volumes, not mounts
     const at = m[1].length;
     if (m[3].trim()) {
@@ -138,6 +138,26 @@ function outsideCheckout(host: string): string | null {
   return null;
 }
 
+/** Whether `line` opens a YAML flow collection that it doesn't close. */
+function unclosedFlow(line: string): boolean {
+  const flow = /^\s*(?:-\s+)?(?:["']?[\w.-]+["']?:\s+)?([[{].*)$/.exec(line)?.[1] ?? "";
+  let depth = 0;
+  for (const c of flow.replace(/"(?:\\.|[^"\\])*"|'[^']*'/g, "")) depth += "[{".includes(c) ? 1 : "]}".includes(c) ? -1 : 0;
+  return depth !== 0;
+}
+
+/**
+ * YAML the line scan can't follow, which is refused rather than read. An anchor, alias or merge key brings content in
+ * from elsewhere in the file; a flow collection over several lines, or a mount key inside one, is never seen as a key.
+ */
+function unreadable(text: string): string[] {
+  const problems: string[] = [];
+  if (/(?:^|[\s[{,])[&*][\w-]/m.test(text) || /(?:^|[\s{,])<<\s*:/m.test(text)) problems.push("uses a YAML anchor, alias or merge key");
+  if (/^\s*[[{]/m.test(text) || text.split("\n").some(unclosedFlow)) problems.push("spreads a flow collection over lines");
+  if (/[[{,]\s*["']?(?:volumes|env_file|user|group_add)["']?\s*:/.test(text)) problems.push("sets a mount or user key in a flow mapping");
+  return problems;
+}
+
 /** Every reason the compose text `yaml` gives a container more than its data, or joins it to a suite group. */
 function grants(yaml: string): string[] {
   const problems: string[] = [];
@@ -151,6 +171,7 @@ function grants(yaml: string): string[] {
     if (why) problems.push(why);
   }
   const text = settings(yaml);
+  problems.push(...unreadable(text));
   if (/\/etc\/argus/.test(text)) problems.push("names /etc/argus");
   if (/^\s*group_add:/m.test(text)) problems.push("adds a group");
   // Audit pack-argus-sightline-827c10f6da: include, extends and volumes_from pull in files or mounts this check doesn't read.
@@ -212,6 +233,18 @@ describe("compose files", () => {
       svc("    volumes_from:\n      - other\n"),
       // Audit pack-argus-sightline-75ad607c99: the same flow list form can still name a path outside the checkout.
       svc("    volumes: [../suite:/suite:ro]\n"),
+      // Audit pack-argus-sightline-d1153f3f62: an alias or merge key brought a mount in from outside the scanned lines.
+      "x-mounts: &m\n  - ../suite:/suite:ro\n" + svc("    volumes: *m\n"),
+      "x-mounts: &m ['../suite:/suite']\n" + svc("    volumes:\n      - *m\n"),
+      "x-base: &base\n  image: x\n" + svc("    <<: *base\n"),
+      // Audit pack-argus-sightline-1eb651570d: a flow list over lines, and a service written as a flow mapping.
+      svc("    volumes: [\n      ../suite:/suite:ro\n    ]\n"),
+      svc("    volumes:\n      [../suite:/suite:ro]\n"),
+      svc("    env_file: [\n      ../argus/suite.env]\n"),
+      "services:\n  survey: {image: x, volumes: [../suite:/s]}\n",
+      "services:\n  survey: {image: x,\n    volumes: [../suite:/s]}\n",
+      "services: {survey: {image: x, env_file: ../argus/suite.env}}\n",
+      svc('    "volumes":\n      - ../suite:/suite:ro\n'),
     ];
     for (const yaml of bad) expect(grants(yaml), yaml).not.toEqual([]);
     const ok = [

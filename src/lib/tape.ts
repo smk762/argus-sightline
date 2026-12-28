@@ -122,6 +122,9 @@ export function tapePath(rel: string): string {
   } catch {
     throw new Error(`Not a tape path: ${rel}`);
   }
-  if (ESCAPES.test(rel) || ESCAPES.test(decoded)) throw new Error(`Not a tape path: ${rel}`);
-  return rel.replace(/^\/+/, "");
+  // A leading slash is dropped below, so what follows it is what gets checked: `/https:…` must not come out a URL.
+  const bare = (path: string) => path.replace(/^\/+/, "");
+  const escapes = (path: string) => path.startsWith("//") || ESCAPES.test(bare(path));
+  if (escapes(rel) || escapes(decoded)) throw new Error(`Not a tape path: ${rel}`);
+  return bare(rel);
 }
