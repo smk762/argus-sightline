@@ -66,6 +66,9 @@ export function MapView() {
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MlMap | null>(null);
   const [ready, setReady] = useState(false);
+  // Why the map could not be created (the MapLibre chunk or WebGL), and the retry count that makes it try again.
+  const [failure, setFailure] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [layers, setLayersState] = useState<Partial<Record<LayerKind, LayerState>>>({});
   // The latest layer state, written alongside every change: the reload reads it after its fetches resolve, so a
   // toggle or opacity drag made while views were loading is carried over rather than reverted.
@@ -199,14 +202,17 @@ export function MapView() {
         if (e.shiftKey) finishDraft();
         else addVertex([map.getCenter().lng, map.getCenter().lat]);
       });
-    })();
+    })().catch((err: unknown) => {
+      console.error("[map]", err);
+      if (!disposed) setFailure(err instanceof Error ? err.message : String(err));
+    });
     return () => {
       disposed = true;
       unsubscribeTheme();
       map?.remove();
       mapRef.current = null;
     };
-  }, [addVertex, finishDraft]);
+  }, [addVertex, finishDraft, attempt]);
 
   // cursor + double-click zoom while drawing; Escape cancels
   useEffect(() => {
@@ -354,6 +360,25 @@ export function MapView() {
       {/* Inline, not a class: maplibre-gl.css sets `.maplibregl-map { position: relative }` unlayered, which beats
           Tailwind's layered utilities and would collapse the container to zero height. */}
       <div ref={box} style={{ position: "absolute", inset: 0 }} />
+
+      {failure && (
+        <div role="alert" className="absolute inset-0 grid place-items-center p-4">
+          <div className="max-w-sm rounded-lg border border-line bg-panel px-4 py-3 text-center text-[13px] shadow-panel">
+            <p className="font-medium">The map could not start.</p>
+            <p className="mt-1 break-words text-muted">{failure}</p>
+            <Button
+              size="sm"
+              className="mt-2"
+              onClick={() => {
+                setFailure(null);
+                setAttempt((n) => n + 1);
+              }}
+            >
+              Try again
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* empty state */}
       {ready && available.length === 0 && !loading && (
