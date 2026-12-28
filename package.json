@@ -31,6 +31,7 @@
     "three": "0.186.1"
   },
   "devDependencies": {
+    "@dragonhound/argus-cortex": "0.26.0",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
