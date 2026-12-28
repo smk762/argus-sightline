@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { changeBody } from "@/lib/change";
 import type { AccuracyGroup, CheckResidual, VolumeReport } from "@/lib/generated/survey";
 import { changeTruth, KIT_JOB_1, KIT_JOB_2, KIT_TRUTH, stockpileTruth, TRUTH_TOLERANCE, type Truth } from "@/lib/demoKit";
 import { lineLength, ringArea } from "@/lib/geo";
@@ -270,6 +271,7 @@ export function ChangePanel({ blocked }: PanelProps) {
   const gainTruth = c ? changeTruth(ws.kit, ws.jobId, c) : null;
   const isKit1 = ws.jobId === KIT_JOB_1;
   const kit2 = ws.jobs.find((j) => j.job_id === KIT_JOB_2);
+  const body = changeBody({ against, surface, lodMode, lod, polygon });
   return (
     <>
       {isKit1 && ws.kit?.epoch2 ? (
@@ -312,9 +314,11 @@ export function ChangePanel({ blocked }: PanelProps) {
         label="Compute change"
         busy={r.busy}
         outcome={r.outcome}
-        disabled={blocked || !against}
-        why={!against ? "Needs an earlier job with surfaces." : undefined}
-        onRun={() => r.run({ against, surface, lod: lodMode === "value" ? lod ?? 0 : null, lod_from_accuracy: lodMode === "accuracy", polygon: polygon || null })}
+        disabled={blocked || !against || !body}
+        why={!against ? "Needs an earlier job with surfaces." : !body ? "Enter a level of detection (0 counts every change)." : undefined}
+        onRun={() => {
+          if (body) void r.run(body);
+        }}
       />
       {c && (
         <Section title={`Against ${c.against_job}`}>
