@@ -29,7 +29,7 @@ export interface RuntimeConfig {
   basemapAttribution: string;
 }
 
-export const RUNTIME_CONFIG_GLOBAL = "__SIGHTLINE_ENV__";
+const RUNTIME_CONFIG_GLOBAL = "__SIGHTLINE_ENV__";
 
 declare global {
   var __SIGHTLINE_ENV__: RuntimeConfig | undefined;
@@ -65,7 +65,7 @@ function isAbsoluteUrl(value: string): boolean {
  * Trim and drop trailing slashes; warn about a scheme-less value that would only fail in a browser. The warning
  * names the variable, never the value (a URL can carry credentials, as in `user:token@host:8107`).
  */
-export function normalizeBase(value: string, name = SURVEY_BROWSER_URL): string {
+function normalizeBase(value: string, name = SURVEY_BROWSER_URL): string {
   const base = value.trim().replace(/\/+$/, "");
   if (base !== "" && !base.startsWith("/") && !isAbsoluteUrl(base)) {
     console.warn(`[argus-sightline] ${name} is not an absolute URL or "/"-prefixed path; requests will fail.`);
@@ -168,7 +168,7 @@ export function resolveRuntimeConfig(source: Record<string, string | undefined>)
  * not this), no Studio link, and no basemap, so the page loads nothing from another origin (its CSP is
  * 'self' only) and puts no load on OpenStreetMap's tile servers.
  */
-export const STATIC_CONFIG: RuntimeConfig = { surveyUrl: "", studioUrl: "", basemapUrl: "", basemapAttribution: "" };
+const STATIC_CONFIG: RuntimeConfig = { surveyUrl: "", studioUrl: "", basemapUrl: "", basemapAttribution: "" };
 
 let serverConfig: RuntimeConfig | undefined;
 let warnedMissingGlobal = false;

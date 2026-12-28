@@ -30,6 +30,7 @@ jobs:
       - name: Generated wire types match the pinned schema
         run: npm run wire:check
       - run: npm run lint
+      - run: npm run knip
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
