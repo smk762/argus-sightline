@@ -17,14 +17,32 @@
 import { always } from "@antithesishq/bombadil";
 import { extract } from "@antithesishq/bombadil/browser";
 
-// Uncaught exceptions, unhandled rejections, console errors (which include CSP violation reports) and HTTP 4xx/5xx.
+// Uncaught exceptions, unhandled rejections and HTTP 4xx/5xx. Console errors have their own property below.
 export {
-  noConsoleErrors,
   noHttpErrorCodes,
   noUncaughtExceptions,
   noUnhandledPromiseRejections,
 } from "@antithesishq/bombadil/browser/defaults/properties";
 export { defaultActions } from "@antithesishq/bombadil/browser/defaults";
+
+/**
+ * The default `noConsoleErrors` (which covers CSP violation reports), with one exemption: where the browser has no
+ * WebGL2, as CI's headless Chrome on a GPU-less runner, the map and the 3D view say so on the console. Those reports
+ * are left out there, and only there.
+ */
+const consoleErrors = extract((state) => {
+  const w = state.window as Window & { __webgl2?: boolean };
+  if (w.__webgl2 === undefined) {
+    const gl = state.document.createElement("canvas").getContext("webgl2");
+    w.__webgl2 = !!gl;
+    // Browsers cap live contexts and drop the oldest, so this probe gives its own back.
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+  }
+  return state.console
+    .filter((e) => e.level === "error")
+    .map((e) => e.args.map((a) => (typeof a === "string" ? a : JSON.stringify(a))).join(" "))
+    .filter((text) => w.__webgl2 || !/WebGL2 is required|(creating|create) (a )?WebGL context/i.test(text));
+});
 
 /** The workspace: the step rail, the selected step's panel, the progress ring, the datum chips. */
 const workspace = extract((state) => {
@@ -150,6 +168,8 @@ const network = extract((state) => {
       .slice(0, 10),
   };
 });
+
+export const noConsoleErrors = always(() => consoleErrors.current.length === 0);
 
 // Every step in the rail shows exactly one status: done, ready or blocked (or, while it runs, the pulsing dot).
 export const oneStatusPerStep = always(
