@@ -305,3 +305,12 @@ describe("compose.yaml's survey container, from what .env sets", () => {
     if (/^\d+\.\d+\.\d+$/.test(version)) expect(tags[0]).toBe(version);
   });
 });
+
+// Audit pack-argus-sightline-3d79cd1579: SURVEY_BIND limits the published port, not who on survey's network reaches it.
+describe("compose.yaml's networks", () => {
+  it("keep the UI's container off the unauthenticated API's network", () => {
+    const service = (name: string) => read("compose.yaml").split(`\n  ${name}:`)[1].split(/\n(?: {0,2}\S)/)[0];
+    expect(service("ui")).toMatch(/^    networks: \[ui\]$/m);
+    expect(service("survey")).not.toMatch(/^    networks:/m);
+  });
+});

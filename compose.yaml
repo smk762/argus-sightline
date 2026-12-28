@@ -23,6 +23,9 @@ services:
     ports:
       - ${UI_BIND:-127.0.0.1}:${UI_PORT:-3107}:3000
     depends_on: [survey]
+    # Apart from survey's network: the browser calls survey, the UI's server never does, and survey's API would run
+    # steps for any container that can reach it.
+    networks: [ui]
     restart: unless-stopped
 
   survey:
@@ -60,6 +63,8 @@ services:
       ARGUS_PEER: survey  # the argus.peer label above, repeated so /health can report it
       # A local demo is about running steps; set 0 for a browse-only deployment. The API has no authentication,
       # so with this at 1 keep SURVEY_BIND on loopback (the default): a wider bind lets the network run steps.
+      # SURVEY_BIND limits the published port only. Inside the container survey listens on every interface (the
+      # published port needs it), so any container you attach to its network can run steps too.
       # The start wrapper below refuses that pair even for a plain `docker compose up`; `make up` also runs
       # scripts/survey-guard.mjs on the resolved stack.
       #
@@ -97,3 +102,6 @@ services:
     entrypoint: [argus-survey, synth, /kit/kit, --kit]
     volumes:
       - {type: bind, source: "${SURVEY_IN_HOST:-./data/in}", target: /kit, bind: {create_host_path: false}}
+
+networks:
+  ui: {}
