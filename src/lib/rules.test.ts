@@ -368,3 +368,10 @@ describe("a forced re-ingest sends only what the panel shows", () => {
     expect(panel).toMatch(/reingestSeed\(ws\.sidecar, vectors\)/);
   });
 });
+
+describe("docs image origin checks", () => {
+  it("does not classify data or blob images as foreign", () => {
+    const spec = read("bombadil/spec.ts");
+    expect(spec).toMatch(/!\["data:", "blob:"\]\.includes\(url\.protocol\) && url\.origin !== here\.origin/);
+  });
+});
