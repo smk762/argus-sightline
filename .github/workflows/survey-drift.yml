@@ -31,12 +31,11 @@ jobs:
           behind=$(gh api "repos/smk762/argus-survey/compare/${pinned}...${head}" --jq .ahead_by)
           # Changed files this repo could copy or run: all but survey's CI, editor and template files and its tests, so
           # a path survey adds later counts. The API lists 300 files at most; past that, take it that something does.
-          relevant=$(gh api "repos/smk762/argus-survey/compare/${pinned}...${head}" --jq '
-            if (.files | length) >= 300 then 300
-            else [.files[] | .filename, (.previous_filename // empty)
-              | select(test("^([.](github|cursor)/|tests/|[.]suite-rules-baseline[.]json$|[.]copier-answers[.]yml$)") | not)]
-              | length
-            end')
+          # Listed before counting, so that a failed call stops the step instead of counting as none.
+          changed=$(gh api "repos/smk762/argus-survey/compare/${pinned}...${head}" \
+            --jq 'if (.files | length) >= 300 then "300+" else (.files[] | .filename, (.previous_filename // empty)) end')
+          relevant=$(printf '%s' "$changed" \
+            | grep -cvE '^([.](github|cursor)/|tests/|[.]suite-rules-baseline[.]json$|[.]copier-answers[.]yml$)' || true)
           echo "pinned ${pinned}, survey dev ${head}, ${behind} commits behind, ${relevant} files this repo could use"
           [ "$relevant" != 0 ] || behind=0
           title="Sync to argus-survey dev (pin is behind)"
