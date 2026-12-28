@@ -24,7 +24,7 @@ export interface NodeChoice<N extends HierarchyNode> {
 }
 
 /** A node key is `depth-x-y-z`. */
-export const depthOf = (key: string): number => Number(key.split("-")[0]);
+const depthOf = (key: string): number => Number(key.split("-")[0]);
 
 /** Coarsest levels first, stopping at the first node that would take the total past `budget`. */
 function pick<N extends HierarchyNode>(nodes: Record<string, N>, budget: number): NodeChoice<N> & { stopDepth: number } {

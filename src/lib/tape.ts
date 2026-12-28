@@ -13,7 +13,7 @@ export interface TapeEvent {
   data: unknown;
 }
 
-export interface TapeRun {
+interface TapeRun {
   job: string;
   step: string;
   body: Record<string, unknown>;

@@ -14,7 +14,7 @@ export interface Drawn {
   coords: LonLat[];
 }
 
-export type LogKind = "start" | "step" | "command" | "warning" | "done" | "error" | "info";
+type LogKind = "start" | "step" | "command" | "warning" | "done" | "error" | "info";
 
 export interface LogLine {
   id: number;

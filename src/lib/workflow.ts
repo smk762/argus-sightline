@@ -36,7 +36,7 @@ export const STEPS: readonly StepDef[] = [
 
 export const GROUPS: readonly StepGroup[] = ["Capture", "Model", "Measure", "Deliver"];
 
-export type StepStatus = "done" | "ready" | "blocked";
+type StepStatus = "done" | "ready" | "blocked";
 
 export interface StepState {
   status: StepStatus;

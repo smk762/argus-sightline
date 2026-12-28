@@ -20,7 +20,6 @@ export function siteUrl(): string {
 }
 
 export const REPO_URL = "https://github.com/smk762/argus-sightline";
-export const SURVEY_REPO_URL = "https://github.com/smk762/argus-survey";
 
 /**
  * Steps the recording has no inputs for, and why. Shown in place of the step's form, so the panel says what
@@ -31,6 +30,3 @@ export const NOT_RECORDED: Partial<Record<string, string>> = {
   change: "Change needs a second capture of the same site; the recording has one epoch.",
   accuracy: "An accuracy statement needs an independent check-point survey (at least 30 points), and this public tile has none.",
 };
-
-/** The tooltip on a control the demo leaves off. */
-export const OFF_WRITE = "Not in this demo: running steps with your own settings needs the argus-survey API.";
