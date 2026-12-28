@@ -2,7 +2,7 @@
 
 What must never happen in this repo, and the check that catches it. Each row names its check, so a failing test
 names its row: fix the change, not the test. Add a row with every new check; a rule no check fully covers stays in
-CLAUDE.md's "Must never happen (gaps)" until one does. Tests are vitest files in `src/lib/`; CI is `.github/workflows/`.
+CLAUDE.md's "Must never happen (gaps)" until one does. Tests are vitest files in `src/lib/` (component tests sit beside their component); CI is `.github/workflows/`.
 
 | Never | Enforced by |
 |---|---|
