@@ -12,7 +12,7 @@ SURVEY_SRC ?= ../argus-survey
 SURVEY_GUARD = config --format json | $(NODE_RUN) -i $(NODE_IMAGE) node scripts/survey-guard.mjs
 LOCK_BASE ?= origin/dev
 
-.PHONY: help install check lint typecheck test build wire-check wire-local docs-pull demo-data demo-record tape-data tape pages shared-check shared-check-outdated lock-check up up-published down logs
+.PHONY: help install check lint knip typecheck test build wire-check wire-local docs-pull demo-data demo-record tape-data tape pages shared-check shared-check-outdated lock-check up up-published down logs
 
 help:  ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -20,10 +20,13 @@ help:  ## Show this help
 install:  ## npm ci (also copies laz-perf.wasm into public/)
 	$(NPM) npm ci
 
-check: wire-check lint typecheck test  ## Everything CI runs except the build
+check: wire-check lint knip typecheck test  ## Everything CI runs except the build
 
 lint:  ## eslint
 	$(NPM) npx eslint
+
+knip:  ## Unused files, exports and dependencies (knip.json)
+	$(NPM) npx knip
 
 typecheck:  ## tsc --noEmit
 	$(NPM) npx tsc --noEmit

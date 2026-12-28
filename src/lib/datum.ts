@@ -7,7 +7,7 @@
 
 import type { CrsRecord, CrsRef } from "@/lib/generated/survey";
 
-export type HeightStatus = "gravity" | "ellipsoidal" | "assumed" | "none";
+type HeightStatus = "gravity" | "ellipsoidal" | "assumed" | "none";
 
 export interface DatumSummary {
   horizontal: string;
