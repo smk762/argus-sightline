@@ -29,3 +29,6 @@ CLAUDE.md's "Must never happen (gaps)" until one does. Tests are vitest files in
 | A workflow's top-level token can write (a job that needs more asks for it), or a push to `main`/`dev` cancels an earlier commit's CI run | `src/lib/workflows.test.ts` |
 | A manual Pages deploy publishes a branch other than `dev` or a release tag | `src/lib/workflows.test.ts` (`pages.yml`'s job `if`) |
 | A release section of `CHANGELOG.md` names a change type twice (the release notes take the first) | `src/lib/changelog.test.ts` |
+| A release tag publishes an image or a GitHub Release for a commit no push run of CI passed on | the gate step in `release.yml`'s `verify`; `src/lib/workflows.test.ts` |
+| A new violation of an argus-ci suite rule, or a `.suite-rules-baseline.json` that grows | CI `suite-rules` (`suite.yml`); the committed, empty baseline and the call are held by `src/lib/workflows.test.ts` |
+| `main` gets ahead of `dev`, a PR into `main` comes from anywhere but `dev`, or a branch carries a main-only commit | CI `branch-rules` (`branch-rules.yml`, argus-ci's); the call is held by `src/lib/workflows.test.ts` |
