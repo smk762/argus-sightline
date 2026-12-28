@@ -69,6 +69,13 @@ describe("parseTape and tapePath", () => {
     for (const bad of ["../x", "a/../../x", "https://example.com/x", "//example.com/x"]) expect(() => tapePath(bad), bad).toThrow();
   });
 
+  // Audit pack-argus-sightline-109aa88f88: the scheme check ran before the leading slash was dropped.
+  it("refuses a scheme behind a leading slash, which it would strip", () => {
+    for (const bad of ["/https://evil.example/x", "/javascript:alert(1)", "%2Fhttps://evil.example/x", "/%68ttps:x", "/%2Fevil.example"])
+      expect(() => tapePath(bad), bad).toThrow();
+    expect(tapePath("/jobs/a/x.json")).toBe("jobs/a/x.json");
+  });
+
   it("refuses what a browser's URL parser reads as a parent segment or another host", () => {
     for (const bad of ["..\\..\\x", "a\\..\\x", "%2e%2e/x", "a/%2E%2e/x", ".%2e/x", "\\\\evil.example/x", "/\\evil.example/x", "a/.\t./x", "%2f%2fevil.example", "%zz"])
       expect(() => tapePath(bad), bad).toThrow();
