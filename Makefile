@@ -41,7 +41,7 @@ wire-local:  ## Re-pin the schema from $(SURVEY_SRC) and regenerate types
 	$(NODE_RUN) -v "$(abspath $(SURVEY_SRC))":/survey:ro $(NODE_IMAGE) node scripts/wire-types.mjs --local /survey
 
 docs-pull:  ## Import argus-survey's docs at the pinned commit into docs/survey/ and record their hashes
-	$(NPM) node scripts/docs-pull.mjs
+	$(NODE_RUN) -e OPSEC_DENYLIST $(NODE_IMAGE) node scripts/docs-pull.mjs
 
 demo-data:  ## Write the synthetic demo kit (known answers) into data/in/kit
 	$(COMPOSE_BUILD) --profile kit build survey

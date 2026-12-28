@@ -35,6 +35,10 @@ sections existed, the links went to survey's GitHub source at the pinned commit 
 
 - `make docs-pull` imports survey's `README.md`, `docs/*.md` and the `docs/img/*` they show into `docs/survey/` at the
   pin, after an opsec gate (private IPs, home paths, emails), and writes a sha256 per file into the pin (#24).
+- The gate is the suite's shared one, `@dragonhound/argus-cortex/opsec` (argus-cortex ADR-0021), pinned exactly as a
+  dev dependency, which the owner approved on 2026-12-28 (#124, [ADR-0013](0013-ask-before-adding-a-dependency.md)).
+  CI runs it over the committed `docs/survey/` with the `OPSEC_DENYLIST` secret (`src/lib/opsec.test.ts`).
+  Dependabot updates no npm package here, so the version is bumped by hand.
   `docs/survey/` is never hand-edited (`sync.test.ts`; `CLAUDE.md` "Must never happen").
 - `/docs/survey/[[...slug]]` renders them with `marked` (`src/lib/surveyMarkdown.ts`): GitHub heading anchors, links
   between imported files kept on the page, everything else in a new tab, unsafe schemes dropped, raw HTML dropped, and

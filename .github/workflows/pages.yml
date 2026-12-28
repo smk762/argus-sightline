@@ -84,6 +84,8 @@ jobs:
 
       - if: steps.plan.outputs.go == 'true'
         run: npm test # a dispatch doesn't wait for CI
+        env:
+          OPSEC_DENYLIST: ${{ secrets.OPSEC_DENYLIST }} # for the opsec gate over docs/survey/
 
       - if: steps.plan.outputs.go == 'true'
         run: npm run build:pages

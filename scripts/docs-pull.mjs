@@ -7,13 +7,16 @@
 //   node scripts/docs-pull.mjs        (or: make docs-pull / npm run docs:pull)
 //
 // Run it after changing the pin, in the same PR as `wire:pull` and `make demo-record`.
-// The opsec gate refuses the import if a file carries a private IP, a home path or an
-// email address: the docs are served from this UI, so nothing personal may ride along.
+// The opsec gate (@dragonhound/argus-cortex/opsec, the suite's one set of rules) refuses the
+// import if a file carries a private address, a home or host path, an email, a user@host target
+// or a term in OPSEC_DENYLIST: the docs are served from this UI, so nothing personal may ride along.
+// src/lib/opsec.test.ts holds the committed docs to the same rules in CI.
 
 import { createHash } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { denylistFromEnv, opsecFindings } from "@dragonhound/argus-cortex/opsec";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const pinsPath = join(root, "schema", "pins.json");
@@ -40,12 +43,6 @@ const FILES = [
 const IMAGE_REF = /docs\/img\/([\w.-]+\.(?:png|jpe?g|webp|gif))/g;
 const RELATIVE_IMAGE_REF = /\]\((?:\.\/)?img\/([\w.-]+\.(?:png|jpe?g|webp|gif))/g;
 
-const OPSEC = [
-  [/\b(?:10\.\d{1,3}|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}\b/, "a private IP address"],
-  [/(?:^|[\s"'(`])(?:\/home\/[a-z_][\w-]*|\/Users\/\w+|[A-Z]:\\Users\\)/m, "a home directory path"],
-  [/\b[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b/i, "an email address"],
-];
-
 const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
 
 async function fetchFile(repo, commit, path) {
@@ -55,17 +52,12 @@ async function fetchFile(repo, commit, path) {
   return Buffer.from(await resp.arrayBuffer());
 }
 
-function opsec(path, text) {
-  return OPSEC.flatMap(([re, what]) => {
-    const m = re.exec(text);
-    return m ? [`${path}: ${what} (${JSON.stringify(m[0].trim())})`] : [];
-  });
-}
-
 async function main() {
   const pins = JSON.parse(await readFile(pinsPath, "utf8"));
   const { repo, tag } = pins.survey;
   if (!/^[0-9a-f]{40}$/.test(tag)) throw new Error(`survey.tag must be a full commit sha, not ${JSON.stringify(tag)}`);
+
+  const denylist = denylistFromEnv(process.env);
 
   const fetchAll = async (paths) => Promise.all(paths.map(async (path) => [path, await fetchFile(repo, tag, path)]));
   const files = new Map(await fetchAll(FILES));
@@ -77,7 +69,11 @@ async function main() {
   }
   for (const [path, buf] of await fetchAll([...images].sort())) files.set(path, buf);
 
-  const problems = [...files].filter(([p]) => p.endsWith(".md")).flatMap(([p, buf]) => opsec(p, buf.toString("utf8")));
+  const problems = [...files]
+    .filter(([p]) => p.endsWith(".md"))
+    .flatMap(([p, buf]) =>
+      opsecFindings(buf.toString("utf8"), denylist).map(({ rule, match, line }) => `${p}:${line}: ${rule}: ${match}`),
+    );
   if (problems.length > 0) {
     for (const problem of problems) console.error(problem);
     throw new Error("opsec gate: fix these in argus-survey before importing its docs");
