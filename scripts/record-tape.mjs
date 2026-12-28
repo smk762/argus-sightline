@@ -13,6 +13,7 @@
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { sseBlocks } from "./sse-blocks.mjs";
 import { replaceDir } from "./replace-dir.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -62,20 +63,12 @@ async function step(name, body) {
   });
   if (!resp.ok) throw new Error(`${name}: HTTP ${resp.status} ${await resp.text()}`);
   const events = [];
-  const decoder = new TextDecoder();
-  let buffer = "";
-  for await (const chunk of resp.body) {
-    buffer += decoder.decode(chunk, { stream: true }).replace(/\r\n?/g, "\n");
-    let end;
-    while ((end = buffer.indexOf("\n\n")) >= 0) {
-      const block = buffer.slice(0, end);
-      buffer = buffer.slice(end + 2);
-      const event = /^event: ?(.*)$/m.exec(block)?.[1];
-      const data = [...block.matchAll(/^data: ?(.*)$/gm)].map((m) => m[1]).join("\n");
-      if (!event || !data) continue;
-      events.push({ t: Math.round(performance.now() - t0), event, data: JSON.parse(data) });
-      if (event === "error") throw new Error(`${name}: ${data}`);
-    }
+  for await (const block of sseBlocks(resp.body)) {
+    const event = /^event: ?(.*)$/m.exec(block)?.[1];
+    const data = [...block.matchAll(/^data: ?(.*)$/gm)].map((m) => m[1]).join("\n");
+    if (!event || !data) continue;
+    events.push({ t: Math.round(performance.now() - t0), event, data: JSON.parse(data) });
+    if (event === "error") throw new Error(`${name}: ${data}`);
   }
   if (!events.some((e) => e.event === "done")) throw new Error(`${name}: the stream ended without a result`);
   console.log(`done in ${(events.at(-1).t / 1000).toFixed(1)} s`);

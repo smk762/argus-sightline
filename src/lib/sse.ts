@@ -64,8 +64,10 @@ export async function* readSse(response: Response): AsyncGenerator<SseMessage> {
       yield* messages;
     }
     finished = true;
-    const { messages } = splitSse(buffer + decoder.decode() + "\n\n");
-    yield* messages;
+    // Only messages ended by their blank line: an unfinished one at end of stream was cut off, and the SSE spec
+    // discards it. A held trailing `\r` was a whole line ending after all, so complete it before the last split.
+    const tail = buffer + decoder.decode();
+    yield* splitSse(tail.endsWith("\r") ? `${tail}\n` : tail).messages;
   } finally {
     // Stopped early (a `break`, a throw in the consumer, `return()`): cancel the body, which closes the
     // connection and so ends the server's stream, instead of only letting go of the reader.

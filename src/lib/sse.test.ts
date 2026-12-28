@@ -57,3 +57,25 @@ describe("readSse", () => {
     expect(cancelled).not.toBe("no");
   });
 });
+
+describe("readSse at end of stream", () => {
+  const read = async (text: string) => {
+    const out = [];
+    for await (const m of readSse(new Response(text))) out.push(m);
+    return out;
+  };
+
+  // Audit pack-argus-sightline-054e3fe95e: a `done` cut off mid-JSON was delivered as a string.
+  it("drops a message the stream cut off", async () => {
+    const start = "event: start\ndata: {}\n\n";
+    for (const tail of ['event: done\ndata: {"job":"a","prod', "event: done\ndata: {}", "event: done\ndata: {}\n"]) {
+      expect(await read(start + tail), JSON.stringify(tail)).toEqual([{ event: "start", data: {} }]);
+    }
+  });
+
+  it("delivers a last message ended by any line ending", async () => {
+    for (const nl of ["\n", "\r\n", "\r"]) {
+      expect(await read(`event: done${nl}data: {}${nl}${nl}`), JSON.stringify(nl)).toEqual([{ event: "done", data: {} }]);
+    }
+  });
+});

@@ -1,0 +1,6 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["bombadil/spec.ts", "scripts/{demo-e2e,demo-record,record-tape}.mjs"],
+  "ignore": ["vendor/dh/**", "public/dh-theme.js", "src/lib/generated/**"],
+  "ignoreDependencies": ["playwright"]
+}

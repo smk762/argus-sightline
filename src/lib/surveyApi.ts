@@ -213,6 +213,8 @@ export async function runStep(
     }
   } catch (err) {
     if (err instanceof StepFailed) throw err;
+    // The step already reported its result: a reset or cancel while the body closes doesn't undo it.
+    if (done) return done;
     if (signal?.aborted || (err instanceof Error && err.name === "AbortError")) throw err;
     throw new ApiError(`the stream failed (${String(err)}; server restarted?)`, 0, { cause: err });
   }

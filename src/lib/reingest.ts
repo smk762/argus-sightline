@@ -7,7 +7,7 @@
 
 import type { JobSidecar } from "@/lib/generated/survey";
 
-export interface IngestSettings {
+interface IngestSettings {
   target: string;
   source: string;
   assume: string;
