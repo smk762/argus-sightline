@@ -9,7 +9,7 @@
 name: argus-sightline
 
 services:
-  ui:
+  ui: # nosemgrep: service-peer-label a UI, not a peer
     build: .
     image: argus-sightline:local
     environment:
@@ -89,7 +89,7 @@ services:
       start_period: 20s
 
   # One-shot: the demo kit (two epochs, checks, polygons, design surface) into data/in/kit.
-  kit:
+  kit: # nosemgrep: service-peer-label a one-shot job
     image: ${SURVEY_IMAGE:-ghcr.io/smk762/argus-survey:0.5.0}
     profiles: [kit]
     user: "${UID:-1000}:${GID:-1000}"
