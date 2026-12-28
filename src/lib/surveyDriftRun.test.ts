@@ -38,7 +38,8 @@ function drift(...files: string[]): string {
   writeFileSync(list, files.map((f) => `${f}\n`).join(""));
   writeFileSync(calls, "");
   const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, FILES: list, CALLS: calls, GITHUB_REPOSITORY: "o/r" };
-  execFileSync("bash", ["-e", "-c", script], { cwd: root, env, stdio: "pipe" });
+  // `sh`, not bash: the Makefile's node image has no bash.
+  execFileSync("sh", ["-e", "-c", script], { cwd: root, env, stdio: "pipe" });
   return readFileSync(calls, "utf8").trim();
 }
 
