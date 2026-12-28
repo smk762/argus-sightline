@@ -24,6 +24,15 @@ describe("survey-drift.yml's issue", () => {
     expect(lookup).not.toMatch(/--jq '\.\[0\]/);
   });
 
+  // Audit pack-argus-sightline-0b94d08335: a ranked search page could miss the issue, and a duplicate was opened daily.
+  it("is looked for among all open issues, not a page of search results", () => {
+    const lookup = /^\s*existing=\$\(.*gh issue list[\s\S]*?\)$/m.exec(workflow)?.[0] ?? "";
+    expect(lookup).toContain("--state open");
+    expect(lookup).not.toContain("--search");
+    // `gh issue list` pages until the limit; its default is 30.
+    expect(Number(/--limit (\d+)/.exec(lookup)?.[1] ?? 0)).toBeGreaterThanOrEqual(10_000);
+  });
+
   // A release's merge commit is on survey's main alone: compared by sha, a pin at a release read as behind for ever.
   it("counts the commits dev has and the pin lacks, not whether the shas match", () => {
     expect(workflow).toContain('compare/${pinned}...${head}" --jq .ahead_by');

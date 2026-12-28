@@ -31,10 +31,10 @@ jobs:
           behind=$(gh api "repos/smk762/argus-survey/compare/${pinned}...${head}" --jq .ahead_by)
           echo "pinned ${pinned}, survey dev ${head}, ${behind} commits behind"
           title="Sync to argus-survey dev (pin is behind)"
-          # Search narrows by words, not the whole title, so keep only an issue titled exactly this: editing the first
-          # hit could overwrite the body of someone's own issue about a survey sync.
-          existing=$(TITLE="$title" gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"${title}\"" \
-            --limit 100 --json number,title --jq '[.[] | select(.title == env.TITLE)][0].number // empty')
+          # Every open issue, not a search: search ranks by words, so this one could fall outside the page it returns and
+          # be opened again each day. Keep only an issue titled exactly this, never someone's own issue about a sync.
+          existing=$(TITLE="$title" gh issue list --repo "$GITHUB_REPOSITORY" --state open \
+            --limit 100000 --json number,title --jq '[.[] | select(.title == env.TITLE)][0].number // empty')
           if [ "$behind" = 0 ]; then
             # Caught up: close the issue a previous run opened, so it doesn't sit there saying the pin is behind.
             if [ -n "$existing" ]; then
