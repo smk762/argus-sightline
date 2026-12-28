@@ -66,22 +66,36 @@ describe("runStep", () => {
     await expect(runStep("job-1", "qa", {}, () => {})).rejects.toBeInstanceOf(ApiError);
   });
 
-  // Audit pack-argus-sightline-fef66eec49: a drop mid-stream used to surface as the raw TypeError from reader.read().
-  it("reports a mid-stream network drop as ApiError, not a raw TypeError", async () => {
+  /** A step stream that delivers `frames`, one per read, then drops. `error()` in `start` would discard them all. */
+  const dropsAfter = (...frames: string[]) =>
     stubFetch(async (url) => {
       if (url.endsWith("/health")) return new Response(JSON.stringify({ read_only: false }), { status: 200 });
       const stream = new ReadableStream({
-        start(controller) {
-          controller.enqueue(new TextEncoder().encode('event: start\ndata: {"job":"job-1","step":"qa"}\n\n'));
-          controller.error(new TypeError("network error"));
+        pull(controller) {
+          const next = frames.shift();
+          if (next === undefined) controller.error(new TypeError("network error"));
+          else controller.enqueue(new TextEncoder().encode(next));
         },
       });
       return new Response(stream, { status: 200, headers: { "Content-Type": "text/event-stream" } });
     });
-    const err = await runStep("job-1", "qa", {}, () => {}).catch((e: unknown) => e);
+  const START = 'event: start\ndata: {"job":"job-1","step":"qa"}\n\n';
+
+  // Audit pack-argus-sightline-fef66eec49: a drop mid-stream used to surface as the raw TypeError from reader.read().
+  it("reports a mid-stream network drop as ApiError, not a raw TypeError", async () => {
+    dropsAfter(START);
+    const seen: string[] = [];
+    const err = await runStep("job-1", "qa", {}, (e) => seen.push(e.event)).catch((e: unknown) => e);
+    expect(seen).toEqual(["start"]);
     expect(err).toBeInstanceOf(ApiError);
     expect(err).not.toBeInstanceOf(TypeError);
     expect((err as ApiError).message).toMatch(/stream failed/);
+  });
+
+  // Audit pack-argus-sightline-ca34944535: a reset after `done` reported a finished step as failed.
+  it("keeps the result when the stream drops after done", async () => {
+    dropsAfter(START, 'event: done\ndata: {"job":"job-1","step":"qa","products":[]}\n\n');
+    await expect(runStep("job-1", "qa", {}, () => {})).resolves.toMatchObject({ step: "qa", products: [] });
   });
 });
 
