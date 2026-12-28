@@ -4,6 +4,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+- The opsec gate on the imported survey docs is the suite's shared one (`@dragonhound/argus-cortex/opsec`), and CI now runs it over the committed docs with the `OPSEC_DENYLIST` secret (#124).
+
 ## [0.3.0] - 2026-12-27
 
 ### Changed
