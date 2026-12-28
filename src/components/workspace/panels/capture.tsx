@@ -336,7 +336,7 @@ function DensityBar({ p5, p50, p95 }: { p5: number | null; p50: number; p95: num
   );
 }
 
-export function ClassBars({ rows }: { rows: { label: string; pct: number; n: number }[] }) {
+function ClassBars({ rows }: { rows: { label: string; pct: number; n: number }[] }) {
   return (
     <ul className="flex flex-col gap-1.5 text-[12.5px]">
       {rows.map((r) => (

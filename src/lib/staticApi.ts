@@ -31,7 +31,7 @@ async function fetchJson<T>(rel: string): Promise<T> {
   return hit;
 }
 
-export function loadTape(): Promise<Tape> {
+function loadTape(): Promise<Tape> {
   if (!loading) {
     loading = fetchJson<unknown>("tape.json").then((raw) => (loaded = parseTape(raw)));
     loading.catch(() => {

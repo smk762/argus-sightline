@@ -1,6 +1,7 @@
 name: Release
 
-# On a v* tag: check the tag against package.json and CHANGELOG.md, push the
+# On a v* tag: check the tag against package.json and CHANGELOG.md and that CI
+# passed on the tagged commit, push the
 # image to ghcr.io/<owner>/argus-sightline (amd64 and arm64, each built on a
 # native runner), then create the GitHub Release from the tag's CHANGELOG.md
 # section. Nothing goes to npm: the package is private.
@@ -30,10 +31,14 @@ env:
 
 jobs:
   verify:
-    # Before anything publishes: a tag that disagrees with package.json, or has
-    # no CHANGELOG section, fails here rather than after the image is on GHCR.
+    # Before anything publishes: a tag on a commit CI hasn't passed, one that
+    # disagrees with package.json, or one with no CHANGELOG section fails here
+    # rather than after the image is on GHCR.
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read # the gate reads the tagged commit's CI runs
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Tag matches package.json and has a CHANGELOG section
@@ -48,6 +53,23 @@ jobs:
             echo "::error::CHANGELOG.md has no section for ${version}"
             exit 1
           fi
+
+      # A release is a commit that passed CI (CLAUDE.md "Branches"). Only a push run counts: a pull request's run
+      # tests a merge with its base, not this commit. It waits while the run is going or hasn't started (a tag pushed
+      # right after the merge), and fails if every run finished and none passed, or after 15 minutes.
+      - name: CI passed on the tagged commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+        run: |
+          for _ in $(seq 90); do
+            runs=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --event push --commit "$SHA" --json status,conclusion)
+            if jq -e 'any(.[]; .conclusion == "success")' <<<"$runs" >/dev/null; then exit 0; fi
+            if jq -e 'length > 0 and all(.[]; .status == "completed")' <<<"$runs" >/dev/null; then break; fi
+            sleep 10
+          done
+          echo "::error::CI has not passed on $SHA, so the release tag publishes nothing"
+          exit 1
 
   # Each architecture builds natively on its own runner and pushes by digest
   # only (no tag yet); `publish-image` then joins the two digests into one
