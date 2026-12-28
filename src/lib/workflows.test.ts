@@ -1,6 +1,7 @@
 /**
  * The GitHub configuration under .github/: every workflow loads, runs with a read-only token unless a job asks for
- * more, and runs other people's actions only at a commit SHA; Dependabot waits a while before proposing a release.
+ * more, and runs other people's actions only at a commit SHA; Dependabot waits a while before proposing a release; a
+ * release publishes only tested code, and argus-ci's suite and branch rules are called.
  *
  * No YAML parser is a dependency (ADR 0013), so the shape check reads lines. Outside a block scalar, every line is
  * blank, a comment, a `key:` entry or a `- ` item. That catches the mistake a hand merge makes, a key that lost its
@@ -212,6 +213,55 @@ describe(".github", () => {
     expect(steps[gate]).not.toMatch(/any\(\.\[\]; \.status != "completed"\)/);
     const deploy = steps.findIndex((s) => /step: deploy/.test(s));
     expect(gate).toBeLessThan(deploy);
+  });
+
+  // argus-sightline#120: a v* tag published the image and the Release with no test run behind it.
+  it("a release publishes nothing unless a push run of CI passed on the tagged commit", () => {
+    const release = read(".github/workflows/release.yml");
+    const verify = block(release, "verify", 2) ?? [];
+    expect(verify).toContain("actions: read");
+    // The whole step, last in the job: anything that changes what passes shows here.
+    const gate = verify.slice(verify.indexOf("- name: CI passed on the tagged commit"));
+    expect(gate).toEqual([
+      "- name: CI passed on the tagged commit",
+      "env:",
+      "GH_TOKEN: ${{ github.token }}",
+      "SHA: ${{ github.sha }}",
+      "run: |",
+      "for _ in $(seq 90); do",
+      'runs=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --event push --commit "$SHA" --json status,conclusion)',
+      `if jq -e 'any(.[]; .conclusion == "success")' <<<"$runs" >/dev/null; then exit 0; fi`,
+      `if jq -e 'length > 0 and all(.[]; .status == "completed")' <<<"$runs" >/dev/null; then break; fi`,
+      "sleep 10",
+      "done",
+      'echo "::error::CI has not passed on $SHA, so the release tag publishes nothing"',
+      "exit 1",
+    ]);
+    expect(verify.filter((l) => /^(- )?(if|continue-on-error):/.test(l))).toEqual([]);
+    // Every other job waits for it, and none has an `if:` that would run it after a failure.
+    expect(block(release, "build-image", 2)).toContain("needs: verify");
+    expect(block(release, "publish-image", 2)).toContain("needs: build-image");
+    expect(block(release, "github-release", 2)).toContain("needs: publish-image");
+    expect(release).not.toMatch(/^ {4}if:/m);
+    const jobs = [...release.slice(release.indexOf("\njobs:")).matchAll(/^ {2}([\w-]+):$/gm)].map((m) => m[1]);
+    expect(jobs).toEqual(["verify", "build-image", "publish-image", "github-release"]);
+  });
+
+  // argus-sightline#120. The baseline is committed empty so the ratchet holds it there: with none on the base branch,
+  // suite-rules takes a change's new baseline, violations and all, as first adoption.
+  it("argus-ci's suite rules run against a committed baseline, and its branch rules run on dev and main", () => {
+    const call = (file: string, name: string) => block(read(`.github/workflows/${file}`), name, 2) ?? [];
+    const uses = (name: string) => new RegExp(`^uses: smk762/argus-ci/\\.github/workflows/${name}\\.yml@[0-9a-f]{40}$`);
+    expect(call("suite.yml", "suite-rules")).toEqual([expect.stringMatching(uses("suite-rules"))]);
+    expect(call("branch-rules.yml", "branch-rules")).toEqual([expect.stringMatching(uses("branch-rules"))]);
+    expect(block(read(".github/workflows/branch-rules.yml"), "on")).toEqual([
+      "pull_request:",
+      "types: [opened, synchronize, reopened, edited]",
+      "branches: [dev, main]",
+      "push:",
+      "branches: [dev, main]",
+    ]);
+    expect(JSON.parse(read(".suite-rules-baseline.json")).entries).toEqual([]);
   });
 
   // Audit pack-argus-sightline-1ca051cf1c: a second push to dev cancelled the first commit's run, so it was never verified.
