@@ -4,6 +4,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+- The compose mount check reads quoted keys, `key :` spacing, a dash alone on a sequence line, and a `}` after a short-form separator.
+
 ### Added
 - CI drives the hosted demo's export with Bombadil and checks `bombadil/spec.ts` in every state (report-only for now).
 
