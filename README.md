@@ -99,7 +99,7 @@ make docs-pull     # import argus-survey's docs at the pinned commit into docs/s
 make demo-record   # with `make up` running after `.env` opts in: re-measure the demo table above against the live API
 ```
 
-The UI is synced to one argus-survey commit, on its `dev` or a release (`schema/pins.json`): the wire types, the demo numbers in this README (`schema/demo-record.json`) and the imported docs (`docs/survey/`, hashed in the pin) all describe it, and `make check` fails if they disagree. A daily workflow opens an issue when survey's `dev` has commits the pin lacks; that issue lists the re-sync steps.
+The UI is synced to one argus-survey commit, on its `dev` or a release (`schema/pins.json`): the wire types, the demo numbers in this README (`schema/demo-record.json`) and the imported docs (`docs/survey/`, hashed in the pin) all describe it, and `make check` fails if they disagree. `schema/survey-wire.schema.json` is not hand-maintained here: argus-survey exports it with `argus_cortex.wire` (`argus-survey schema`, alongside argus-cortex's `ServiceHealth` envelope and `wire.survey_version`), `schema/pins.json` pins it by commit and SHA256, and `scripts/wire-types.mjs` generates `src/lib/generated/survey.ts` from that pinned schema (`make wire-check` fails on any drift). A daily workflow opens an issue when survey's `dev` has commits the pin lacks; that issue lists the re-sync steps.
 
 With Node on the host: `npm ci && npm run dev` (set `ARGUS_SURVEY_BROWSER_URL` in `.env.local`, and add `http://localhost:3000` to the API's `ARGUS_SURVEY_CORS_ORIGINS`).
 
