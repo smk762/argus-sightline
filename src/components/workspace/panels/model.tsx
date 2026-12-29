@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import type { GroundBody } from "@/lib/generated/survey";
+import type { GridSpec, GroundBody } from "@/lib/generated/survey";
 import { count, m, num, pct } from "@/lib/format";
+import { sharedGrid, surfaceGrid } from "@/lib/surfaceGrid";
 import { Banner, Field, KV, NumberInput, Section, Segmented, Stat, Toggle } from "@/components/ui";
 import { useWorkspace } from "@/components/workspace/context";
 import { DemoTip, RunBar, useStepRun, type PanelProps } from "@/components/workspace/panels/StepPanel";
@@ -51,6 +52,8 @@ export function GroundPanel({ blocked }: PanelProps) {
 
 // ── Surfaces ──────────────────────────────────────────────────────────────────
 
+const gridText = (g: GridSpec) => `${num(g.res, 2)} m · ${g.width} × ${g.height}`;
+
 export function SurfacesPanel({ blocked }: PanelProps) {
   const ws = useWorkspace();
   const [res, setRes] = useState<number | null>(0.5);
@@ -61,6 +64,7 @@ export function SurfacesPanel({ blocked }: PanelProps) {
   const [fill, setFill] = useState<number | null>(null);
   const r = useStepRun("surfaces");
   const s = ws.sidecar?.surfaces;
+  const grid = ws.sidecar ? sharedGrid(ws.sidecar) : null;
   const spacing = ws.sidecar?.ground?.ground_spacing;
   return (
     <>
@@ -93,23 +97,27 @@ export function SurfacesPanel({ blocked }: PanelProps) {
       {s && (
         <>
           {s.resolution_warning && <Banner tone="warn">{s.resolution_warning}</Banner>}
-          <Section title={`Grid · ${num(s.grid.res, 2)} m · ${s.grid.width} × ${s.grid.height}`}>
+          <Section title={grid ? `Grid · ${gridText(grid)}` : "Surfaces on different grids"}>
             <div className="flex flex-col gap-2">
-              {Object.entries(s.surfaces ?? {}).map(([k, v]) => (
-                <div key={k} className="rounded-md border border-line bg-panel-2 p-3">
-                  <div className="mb-1.5 flex items-center justify-between">
-                    <span className="font-semibold">{k.toUpperCase()}</span>
-                    <span className={`num text-[12.5px] ${v.void_percent > 2 ? "text-warn" : "text-muted"}`}>
-                      voids {pct(v.void_percent, 2)}
-                      {v.void_percent_after_fill !== null && v.void_percent_after_fill !== undefined && ` → ${pct(v.void_percent_after_fill, 2)}`}
-                    </span>
+              {Object.entries(s.surfaces ?? {}).map(([k, v]) => {
+                const own = grid || !ws.sidecar ? null : surfaceGrid(ws.sidecar, k);
+                return (
+                  <div key={k} className="rounded-md border border-line bg-panel-2 p-3">
+                    <div className="mb-1.5 flex items-center justify-between">
+                      <span className="font-semibold">{k.toUpperCase()}</span>
+                      <span className={`num text-[12.5px] ${v.void_percent > 2 ? "text-warn" : "text-muted"}`}>
+                        voids {pct(v.void_percent, 2)}
+                        {v.void_percent_after_fill !== null && v.void_percent_after_fill !== undefined && ` → ${pct(v.void_percent_after_fill, 2)}`}
+                      </span>
+                    </div>
+                    {own && <div className="num text-[12px] text-ink-2">{`grid ${gridText(own)}`}</div>}
+                    <div className="text-[12px] text-muted">{v.method} · {v.points_used}</div>
+                    <div className="num mt-1 text-[12px] text-ink-2">
+                      {num(v.stats.minimum, 2)} … {num(v.stats.maximum, 2)} m · mean {num(v.stats.mean, 2)}
+                    </div>
                   </div>
-                  <div className="text-[12px] text-muted">{v.method} · {v.points_used}</div>
-                  <div className="num mt-1 text-[12px] text-ink-2">
-                    {num(v.stats.minimum, 2)} … {num(v.stats.maximum, 2)} m · mean {num(v.stats.mean, 2)}
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </Section>
         </>

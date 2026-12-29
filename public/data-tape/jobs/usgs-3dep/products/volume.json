@@ -4,7 +4,7 @@
   "sign_convention": "above = surface above base (stockpile volume); below = surface below base",
   "res": 0.5,
   "surface_void_percent": {
-    "dsm": 0.782
+    "dsm": 0.971
   },
   "method": "per-cell (upper − lower) × cell area, summed separately for positive and negative cells; boundary cells weighted by the fraction inside the polygon (gdal raster zonal-stats --pixels fractional)",
   "zones": [

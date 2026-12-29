@@ -1,10 +1,10 @@
 {
   "survey": {
-    "commit": "202f8c6cb7f80b48b4c93107bea4dfc2225a75c6",
-    "version": "0.5.0"
+    "commit": "a911c24fc283a512d1b4cf5fef03958391a3aaef",
+    "version": "0.1.dev250+ga911c24fc"
   },
-  "api_version": "0.5.0",
-  "recorded_at": "2026-12-27T14:37:16Z",
+  "api_version": "0.1.dev250+ga911c24fc",
+  "recorded_at": "2026-12-29T05:24:24Z",
   "checks": [
     {
       "id": "stockpile-e1",
