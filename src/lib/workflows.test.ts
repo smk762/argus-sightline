@@ -249,7 +249,7 @@ describe(".github", () => {
 
   // argus-sightline#120. The baseline is committed empty so the ratchet holds it there: with none on the base branch,
   // suite-rules takes a change's new baseline, violations and all, as first adoption.
-  it("argus-ci's suite rules run against a committed baseline, and its branch rules run on dev and main", () => {
+  it("argus-ci's suite rules run against a committed baseline, and its branch rules run on every PR", () => {
     const call = (file: string, name: string) => block(read(`.github/workflows/${file}`), name, 2) ?? [];
     expect(call("suite.yml", "suite-rules")).toEqual([
       expect.stringMatching(/^uses: smk762\/argus-ci\/\.github\/workflows\/suite-rules\.yml@[0-9a-f]{40}$/),
@@ -257,10 +257,10 @@ describe(".github", () => {
     expect(call("branch-rules.yml", "branch-rules")).toEqual([
       expect.stringMatching(/^uses: smk762\/argus-ci\/\.github\/workflows\/branch-rules\.yml@[0-9a-f]{40}$/),
     ]);
+    // Audit pack-argus-sightline-7c83dce415: a branches filter skipped PRs whose base was neither dev nor main.
     expect(block(read(".github/workflows/branch-rules.yml"), "on")).toEqual([
       "pull_request:",
       "types: [opened, synchronize, reopened, edited]",
-      "branches: [dev, main]",
       "push:",
       "branches: [dev, main]",
     ]);
