@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The opsec gate on the imported survey docs is the suite's shared one (`@dragonhound/argus-cortex/opsec`), and CI now runs it over the committed docs with the `OPSEC_DENYLIST` secret (#124).
 
 ### Fixed
+- Branch rules run on every pull request, including one whose base is neither `dev` nor `main`.
 - The compose mount check reads quoted keys, `key :` spacing, a dash alone on a sequence line, and a `}` after a short-form separator.
 - `survey-drift.yml`'s test runs only that step's script, and its `gh`/`jq` stubs honour the filters the workflow passes.
 - Map drawing keeps vertices already placed when `finishDrawing` is a new function.
