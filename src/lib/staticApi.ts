@@ -57,18 +57,24 @@ export const jobs = async (): Promise<JobDigest[]> => [...(await fetchJson<{ job
 /** The sidecar, or null for a job the recording does not have (the page then shows a new, empty job). */
 export async function job(id: string): Promise<JobSidecar | null> {
   const tape = await loadTape();
-  if (!tape.views[id]) return null;
+  if (!Object.hasOwn(tape.views, id)) return null;
   return fetchJson<JobSidecar>(`jobs/${encodeURIComponent(id)}/job.json`);
 }
 
 /** Whether `kind` of `job` is in the tape, so the page can offer it for download. */
 export function hasProduct(id: string, kind: string): boolean {
-  return !!loaded?.products[id]?.[kind];
+  const byJob = loaded?.products;
+  if (!byJob || !Object.hasOwn(byJob, id)) return false;
+  const kinds = byJob[id];
+  return !!kinds && Object.hasOwn(kinds, kind) && !!kinds[kind];
 }
 
 /** A product's URL in the tape. Products left out of it point nowhere; the page shows those without a link. */
 export function productUrl(id: string, kind: string): string {
-  const file = loaded?.products[id]?.[kind];
+  const byJob = loaded?.products;
+  if (!byJob || !Object.hasOwn(byJob, id)) return "";
+  const kinds = byJob[id];
+  const file = kinds && Object.hasOwn(kinds, kind) ? kinds[kind] : "";
   return file ? fileUrl(file) : "";
 }
 

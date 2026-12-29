@@ -91,11 +91,13 @@ export function MapView() {
   useEffect(() => {
     drawingRef.current = ws.drawing;
     finishRef.current = ws.finishDrawing;
+  }, [ws.drawing, ws.finishDrawing]);
+  useEffect(() => {
     if (ws.drawing) {
       verts.current = [];
       setDraft([]);
     }
-  }, [ws.drawing, ws.finishDrawing]);
+  }, [ws.drawing]);
 
   // Stable (refs only), so the once-registered MapLibre handlers can call them.
   const addVertex = useCallback((p: LonLat) => {

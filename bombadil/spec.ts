@@ -70,7 +70,7 @@ const workspace = extract((state) => {
   const w = state.window as Window & { __assumed?: Record<string, boolean | null> };
   const job = /^\/jobs\/([^/]+)/.exec(w.location.pathname)?.[1] ?? "";
   const known = (w.__assumed ??= {});
-  if (!(job in known)) {
+  if (job && !(job in known)) {
     known[job] = null;
     w.fetch(`/data-tape/jobs/${job}/job.json`)
       .then((r) => r.json())
@@ -88,7 +88,9 @@ const workspace = extract((state) => {
     steps,
     selected,
     // The panel says why: the step's own reason, or in the demo why the recording does not have it.
-    selectedSaysWhy: !!selected && (panelText.includes(selected.why) || panelText.includes("Not in this demo")),
+    selectedSaysWhy:
+      !!selected &&
+      ((selected.why.trim().length > 0 && panelText.includes(selected.why)) || panelText.includes("Not in this demo")),
     assumed: known[job],
     vertical,
     percent: ringText === null ? null : Number(ringText),

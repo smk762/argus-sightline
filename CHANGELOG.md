@@ -13,6 +13,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The opsec gate on the imported survey docs is the suite's shared one (`@dragonhound/argus-cortex/opsec`), and CI now runs it over the committed docs with the `OPSEC_DENYLIST` secret (#124).
 
 ### Fixed
+- The compose mount check reads quoted keys, `key :` spacing, a dash alone on a sequence line, and a `}` after a short-form separator.
+- `survey-drift.yml`'s test runs only that step's script, and its `gh`/`jq` stubs honour the filters the workflow passes.
+- Map drawing keeps vertices already placed when `finishDrawing` is a new function.
+- The hosted demo's tape lookups ignore inherited Object properties such as `constructor`.
+- Bombadil's spec skips `job.json` when the URL has no job id, and a blocked step with no title no longer counts as explained.
+- The workflow suite-rules check matches the pinned argus-ci caller with a literal regular expression.
 - A link in the imported survey docs that climbs out of the repo with `%2e%2e`, a backslash, a query, a trailing space, or a full GitHub URL holding `..` is dropped, as a plain `../` already was. None of the imported docs has one.
 - After a re-run of only some surfaces at another resolution, the Surfaces panel and its "Made with" give each surface's own grid. argus-survey now keeps the records of the surfaces that run left alone, and they would have shown the last run's grid.
 
