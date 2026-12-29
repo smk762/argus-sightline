@@ -1,5 +1,5 @@
 // Refuses to start a stack that would let the network run steps. The survey API has no authentication, so with
-// ARGUS_SURVEY_ALLOW_PROCESS=1 (the default) anyone who can reach its port runs steps. Compose can't tie one setting to
+// ARGUS_SURVEY_ALLOW_PROCESS=1 anyone who can reach its port runs steps. Compose can't tie one setting to
 // another, so `make up` and `make up-published` pipe the resolved stack (`docker compose config --format json`, which
 // has read .env and the environment) through this first. Plain `docker compose up` skips it.
 //
