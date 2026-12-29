@@ -37,7 +37,7 @@ Both are in `scripts/tape-data/` and carry no data beyond their coordinates.
   views (`jobs/<id>/web/`) and the job's products (`jobs/<id>/products/`), byte for byte; their SHA256s are in
   `job.json`. To keep the tape small, products over 640 KB ship only when the page reads them (the classified
   COPC the 3D view streams, the report and the profile); `tape.json` lists the rest under `skipped`.
-- To re-record: `make tape-data`, then `make up` with `SURVEY_SRC` at the pinned commit and `make tape`.
+- To re-record: `make tape-data`, copy `.env.example` to `.env` so steps are on, then `make up` with `SURVEY_SRC` at the pinned commit and `make tape`.
 
 Not recorded: cut/fill (needs a design surface), change (needs a second epoch of the same site) and the
 accuracy statement (needs an independent check-point survey). None exists for this public tile, so those

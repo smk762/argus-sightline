@@ -1,7 +1,7 @@
 /**
- * The survey API has no authentication and runs steps by default (ARGUS_SURVEY_ALLOW_PROCESS=1), so whoever can reach its
- * port can run them. Its port stays on loopback unless someone widens SURVEY_BIND, and every place that offers the
- * wider bind says what it costs first.
+ * The survey API has no authentication. Compose leaves steps off until .env opts in; with
+ * ARGUS_SURVEY_ALLOW_PROCESS=1 whoever can reach its port can run them. Its port stays on loopback unless
+ * someone widens SURVEY_BIND, and every place that offers the wider bind says what it costs first.
  */
 import { spawnSync } from "node:child_process";
 import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -246,12 +246,12 @@ describe("compose.yaml's survey container, from what .env sets", () => {
   it("refuses a wider bind unless the setting resolves to 0, the new name winning", async () => {
     const { openSteps } = await import("../../scripts/survey-guard.mjs");
     const cases: [Env, boolean][] = [
-      [{}, false],
+      [{}, true],
       [{ [OLD]: "1" }, false],
       [{ [NEW]: "1" }, false],
       [{ [NEW]: "0", [OLD]: "1" }, true],
       [{ [NEW]: "1", [OLD]: "0" }, false],
-      [{ [NEW]: "", [OLD]: "" }, false],
+      [{ [NEW]: "", [OLD]: "" }, true],
       [{ [OLD]: "0" }, true],
       [{ [NEW]: "0" }, true],
       [{ [NEW]: "0", [OLD]: "0" }, true],
@@ -276,8 +276,17 @@ describe("compose.yaml's survey container, from what .env sets", () => {
     expect(err).toMatch(/refusing[\s\S]*no authentication/);
   });
 
+  // Audit pack-argus-sightline-a604de8d9f: compose defaulted steps on, so a loopback API ran unauthenticated POSTs.
+  it("defaults steps off unless .env opts in", () => {
+    expect(compose).toMatch(/ARGUS_SURVEY_ALLOW_PROCESS: \$\{ARGUS_SURVEY_ALLOW_PROCESS:-\$\{SURVEY_ALLOW_PROCESS:-0\}\}/);
+    expect(compose).toMatch(/ARGUS_SURVEY_ALLOW_PROCESS:-0/);
+    expect(read(".env.example")).toMatch(/^ARGUS_SURVEY_ALLOW_PROCESS=1$/m);
+    expect(start({}).out).toBe("started new=0 old=");
+    expect(start({ [NEW]: "1" }).out).toBe("started new=1 old=");
+  });
+
   it("gives survey the new name only, read from either name in .env, the new one winning", () => {
-    expect(start({}).out).toBe("started new=1 old=");
+    expect(start({}).out).toBe("started new=0 old=");
     expect(start({ [OLD]: "0" }).out).toBe("started new=0 old=");
     expect(start({ [NEW]: "0" }).out).toBe("started new=0 old=");
     expect(start({ [NEW]: "0", [OLD]: "1" }).out).toBe("started new=0 old=");

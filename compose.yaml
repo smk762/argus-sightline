@@ -38,7 +38,7 @@ services:
       - -c
       - |
         bind="$${SURVEY_BIND:-127.0.0.1}"
-        allow="$${ARGUS_SURVEY_ALLOW_PROCESS:-1}"
+        allow="$${ARGUS_SURVEY_ALLOW_PROCESS:-0}"
         # Not set by this file: an override that still gives the container the old name must turn steps off too.
         old="$${SURVEY_ALLOW_PROCESS:-$$allow}"
         case "$$bind" in
@@ -61,8 +61,9 @@ services:
     environment:
       HOME: /tmp
       ARGUS_PEER: survey  # the argus.peer label above, repeated so /health can report it
-      # A local demo is about running steps; set 0 for a browse-only deployment. The API has no authentication,
+      # Steps stay off unless .env opts in. The API has no authentication,
       # so with this at 1 keep SURVEY_BIND on loopback (the default): a wider bind lets the network run steps.
+      # CORS does not stop a cross-origin simple POST, so a page the operator visits could run steps on loopback.
       # SURVEY_BIND limits the published port only. Inside the container survey listens on every interface (the
       # published port needs it), so any container you attach to its network can run steps too.
       # The start wrapper below refuses that pair even for a plain `docker compose up`; `make up` also runs
@@ -70,7 +71,7 @@ services:
       #
       # The names argus-survey 0.5.0 reads, here and for the CORS origins; the fallbacks keep an .env with the old
       # SURVEY_* names working. An older image ignores these: it is read-only and allows only localhost:3000.
-      ARGUS_SURVEY_ALLOW_PROCESS: ${ARGUS_SURVEY_ALLOW_PROCESS:-${SURVEY_ALLOW_PROCESS:-1}}
+      ARGUS_SURVEY_ALLOW_PROCESS: ${ARGUS_SURVEY_ALLOW_PROCESS:-${SURVEY_ALLOW_PROCESS:-0}}
       SURVEY_BIND: ${SURVEY_BIND:-127.0.0.1}
       # The browser calls survey directly (CORS). survey's default origin is localhost:3000, which argus-studio
       # and argus-cull often hold, so this UI runs on 3107 and names that origin here.
