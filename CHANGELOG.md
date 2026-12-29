@@ -10,6 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Map drawing keeps vertices already placed when `finishDrawing` is a new function.
 - The hosted demo's tape lookups ignore inherited Object properties such as `constructor`.
 - Bombadil's spec skips `job.json` when the URL has no job id, and a blocked step with no title no longer counts as explained.
+- The workflow suite-rules check matches the pinned argus-ci caller with a literal regular expression.
 
 ### Added
 - CI drives the hosted demo's export with Bombadil and checks `bombadil/spec.ts` in every state (report-only for now).
