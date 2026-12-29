@@ -42,6 +42,13 @@ describe("static demo api", () => {
     const sidecar = (await api.getJob(job.job_id))!;
     expect(sidecar.steps_done).toContain("volume");
     expect(await api.getJob("not-recorded")).toBeNull();
+    // Audit pack-argus-sightline-ac86cf379a: inherited Object properties must not look like recorded jobs.
+    const beforeProto = fetched.length;
+    expect(await api.getJob("constructor")).toBeNull();
+    expect(await api.getJob("toString")).toBeNull();
+    expect(fetched.slice(beforeProto).some((url) => url.includes("/jobs/constructor/") || url.includes("/jobs/toString/"))).toBe(false);
+    expect(api.hasProduct("constructor", "toString")).toBe(false);
+    expect(api.productUrl("constructor", "report")).toBe("");
     const hillshade = await api.getRasterView(job.job_id, "hillshade");
     expect(hillshade.imageUrl).toMatch(/^\/data-tape\/jobs\/[^/]+\/web\/hillshade\.[0-9a-f]+\.v\d+\.png$/);
     expect((await api.getVectorView(job.job_id, "boundary")).type).toBe("FeatureCollection");
