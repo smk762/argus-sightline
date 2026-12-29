@@ -5,7 +5,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
-- CI drives the hosted demo's export with Bombadil and checks `bombadil/spec.ts` in every state (report-only for now).
+- CI drives the hosted demo's export with Bombadil and checks `bombadil/spec.ts` in every state; a violation fails CI (#107).
 
 ### Changed
 - Synced to argus-survey `a911c24` (from 0.5.0, `202f8c6`): the pin, the imported docs, the demo record, the README's demo table and the hosted demo's tape. The wire schema is the same.

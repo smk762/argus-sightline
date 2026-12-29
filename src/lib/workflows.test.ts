@@ -273,6 +273,13 @@ describe(".github", () => {
     expect(ci).toContain("cancel-in-progress: ${{ github.event_name == 'pull_request' }}");
   });
 
+  // argus-sightline#107: the job started out report-only, and a violation then left it green.
+  it("a property violation in the hosted demo fails CI", () => {
+    const job = block(read(".github/workflows/ci.yml"), "bombadil", 2) ?? [];
+    expect(job).toContain("specification: bombadil/spec.ts");
+    expect(job.filter((l) => /^["']?(if|continue-on-error|exit-on-violation)["']?\s*:/.test(l))).toEqual([]);
+  });
+
   // Audit pack-argus-sightline-3b44d6eb69: the dh-shared check ran vendor/dh/sync-shared.mjs, which a change can edit.
   it("the dh-shared check runs the published checker, not the copy under review", () => {
     const job = (block(read(".github/workflows/ci.yml"), "dh-shared", 2) ?? []).join("\n");
