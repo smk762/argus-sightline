@@ -5,7 +5,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
-- CI drives the hosted demo's export with Bombadil and checks `bombadil/spec.ts` in every state (report-only for now).
+- CI drives the hosted demo's export with Bombadil and checks `bombadil/spec.ts` in every state; a violation fails CI (#107).
 
 ### Changed
 - `compose.yaml` leaves `ARGUS_SURVEY_ALLOW_PROCESS` at `0` unless `.env` opts in. Copy `.env.example` to run steps in the local demo, including `make tape` and `make demo-record`. The API has no authentication, and CORS does not stop a cross-origin simple POST.
