@@ -6,6 +6,7 @@
  */
 
 import type { CrsRecord, JobSidecar, VolumeReport } from "@/lib/generated/survey";
+import { sharedGrid, surfaceGrid } from "@/lib/surfaceGrid";
 import type { StepDef } from "@/lib/workflow";
 
 export interface MadeWith {
@@ -64,8 +65,9 @@ function rawParams(s: JobSidecar, step: StepDef["id"]): [string, unknown][] {
       ];
     case "surfaces": {
       const surfaces = Object.entries(s.surfaces?.surfaces ?? {});
+      const shared = sharedGrid(s);
       return [
-        ["res", s.surfaces ? `${show(s.surfaces.grid.res)} m` : null],
+        ["res", shared ? `${show(shared.res)} m` : surfaces.map(([k]) => `${k.toUpperCase()} ${show(surfaceGrid(s, k)?.res)} m`)],
         ...surfaces.map(([name, r]) => [name, r.method] as [string, string]),
       ];
     }

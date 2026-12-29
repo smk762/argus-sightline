@@ -1,4 +1,4 @@
-// Generated from smk762/argus-survey@202f8c6cb7f80b48b4c93107bea4dfc2225a75c6 schema/survey-wire.schema.json.
+// Generated from smk762/argus-survey@a911c24fc283a512d1b4cf5fef03958391a3aaef schema/survey-wire.schema.json.
 // Do not edit: change schema/pins.json and run `npm run wire:pull`.
 
 export interface SurveyWire {
