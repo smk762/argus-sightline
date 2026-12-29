@@ -40,7 +40,7 @@ No other options are recorded.
 - Live-only files are named `*.live.ts` (`src/proxy.live.ts`, the docs image route), and only the live build treats
   them as routes (#28).
 - `scripts/check-static.mjs` fails the export on a missing CSP, an API reference or a missing tape file (#28, #41).
-- Recording: `make tape-data`, `make up`, then `make tape`, against the pinned survey commit (#28).
+- Recording: `make tape-data`, copy `.env.example` to `.env`, `make up`, then `make tape`, against the pinned survey commit (#28).
 - Deployment follows argus-ci ADR-0007 (#57, #63, #66).
 
 ## Consequences

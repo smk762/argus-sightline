@@ -8,7 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - CI drives the hosted demo's export with Bombadil and checks `bombadil/spec.ts` in every state (report-only for now).
 
 ### Changed
-- `compose.yaml` leaves `ARGUS_SURVEY_ALLOW_PROCESS` at `0` unless `.env` opts in. Copy `.env.example` to run steps in the local demo. The API has no authentication, and CORS does not stop a cross-origin simple POST.
+- `compose.yaml` leaves `ARGUS_SURVEY_ALLOW_PROCESS` at `0` unless `.env` opts in. Copy `.env.example` to run steps in the local demo, including `make tape` and `make demo-record`. The API has no authentication, and CORS does not stop a cross-origin simple POST.
 - Synced to argus-survey `a911c24` (from 0.5.0, `202f8c6`): the pin, the imported docs, the demo record, the README's demo table and the hosted demo's tape. The wire schema is the same.
 - `compose.yaml` puts the UI's container on its own `ui` network, so it can't reach the survey API's network. A compose override that reaches the UI from another network, such as a reverse proxy, must join `ui`.
 - The opsec gate on the imported survey docs is the suite's shared one (`@dragonhound/argus-cortex/opsec`), and CI now runs it over the committed docs with the `OPSEC_DENYLIST` secret (#124).

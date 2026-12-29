@@ -31,6 +31,7 @@ It is a thin client. All processing, datum handling and provenance live in the a
 
 ```bash
 make tape-data     # fetch the public tile into data/in/usgs-3dep
+cp .env.example .env  # opt in to ARGUS_SURVEY_ALLOW_PROCESS=1; compose defaults to 0
 make up            # argus-survey at the pinned commit, processing on
 make tape          # record public/data-tape/
 make pages         # static export to out/, hash CSP on every page, then the static check
@@ -95,7 +96,7 @@ make check         # wire types, eslint, tsc, vitest
 make build         # next build
 make wire-local    # after changing argus-survey's wire models: re-pin schema/ from ../argus-survey
 make docs-pull     # import argus-survey's docs at the pinned commit into docs/survey/
-make demo-record   # with `make up` running: re-measure the demo table above against the live API
+make demo-record   # with `make up` running after `.env` opts in: re-measure the demo table above against the live API
 ```
 
 The UI is synced to one argus-survey commit, on its `dev` or a release (`schema/pins.json`): the wire types, the demo numbers in this README (`schema/demo-record.json`) and the imported docs (`docs/survey/`, hashed in the pin) all describe it, and `make check` fails if they disagree. A daily workflow opens an issue when survey's `dev` has commits the pin lacks; that issue lists the re-sync steps.
