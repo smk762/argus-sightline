@@ -8,8 +8,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - CI drives the hosted demo's export with Bombadil and checks `bombadil/spec.ts` in every state (report-only for now).
 
 ### Changed
+- Synced to argus-survey `a911c24` (from 0.5.0, `202f8c6`): the pin, the imported docs, the demo record, the README's demo table and the hosted demo's tape. The wire schema is the same.
 - `compose.yaml` puts the UI's container on its own `ui` network, so it can't reach the survey API's network. A compose override that reaches the UI from another network, such as a reverse proxy, must join `ui`.
 - The opsec gate on the imported survey docs is the suite's shared one (`@dragonhound/argus-cortex/opsec`), and CI now runs it over the committed docs with the `OPSEC_DENYLIST` secret (#124).
+
+### Fixed
+- After a re-run of only some surfaces at another resolution, the Surfaces panel and its "Made with" give each surface's own grid. argus-survey now keeps the records of the surfaces that run left alone, and they would have shown the last run's grid.
 
 ## [0.3.0] - 2026-12-27
 

@@ -1,16 +1,16 @@
 {
   "survey": {
     "repo": "smk762/argus-survey",
-    "tag": "202f8c6cb7f80b48b4c93107bea4dfc2225a75c6",
+    "tag": "a911c24fc283a512d1b4cf5fef03958391a3aaef",
     "sha256": "1af178ef7b6fd08f38ccf6ad06029ab926dccc0ec03ca77d2928a028ff7050c3",
-    "version": "0.5.0",
+    "version": "0.1.dev250+ga911c24fc",
     "docs": {
       "README.md": "992d5abece13a05d59fac4e49f4d347a57f056d8035b4ade6aec991ddc9743da",
       "docs/datums.md": "67920f3db12468181cad1ac86018b95cce9502609d35b5d6fb2f75fd623d85a8",
-      "docs/steps.md": "8a503e92631cd70e36d407b1561c933d2280f4bb9f7f6cb748093298dfbb1351",
+      "docs/steps.md": "384abd1a6f519d5c5984a923b26422b6d6f8498d6913cbc28173481657bb5b09",
       "docs/methods.md": "6727b64665bc0ae2d46f7fd445111b255e408d718d5f5c74c0f30c10efa89f5f",
       "docs/provenance.md": "90f454c1e0c49aff8f2e46362b862d78d54e23982c38c7c67059f01adbc161e3",
-      "docs/api.md": "b590f4e2e15b3102ff1a64a034fa8de8684851d9bd70cd0c2bb724bff0212a66",
+      "docs/api.md": "b02b3c0d8cc3b2c34bc6cf4cfdd156e1850a6e9b12a1e5ca5837a8992d8bd6be",
       "docs/cli.md": "cf99dbacdfaf4d432a7e7eb1196c22ba3a566363729592ab32f6428e8ac7b9d9",
       "docs/runbook.md": "1fa8a3312131d30ce296beda8823f309f60a70dfcba42b0a3ef9fe3e204c4da9",
       "docs/data-sources.md": "86902eadf9bbb1b1cdb0c9ca0f5eccedbca5da097b4871d3ddf0abf34038dd09",

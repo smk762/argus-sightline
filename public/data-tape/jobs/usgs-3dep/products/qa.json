@@ -8,16 +8,16 @@
     "maxy": 3772386.134,
     "maxz": 326.82
   },
-  "coverage_area_m2": 81689.35,
+  "coverage_area_m2": 81605.28,
   "coverage_hex_edge": 2.15,
   "source_type": "lidar",
   "density": {
     "res": 1.0,
-    "mean": 5.497,
+    "mean": 5.494,
     "p5": 1.0,
     "p50": 5.0,
     "p95": 11.0,
-    "covered_cells": 81659
+    "covered_cells": 81708
   },
   "classes": [
     {
@@ -87,9 +87,9 @@
   "gaps": {
     "threshold": 1.25,
     "threshold_rule": "25% of the median density (5.00 pts/m²)",
-    "cells": 4940,
-    "area_m2": 4940.0,
-    "percent_of_coverage": 6.05
+    "cells": 4972,
+    "area_m2": 4972.0,
+    "percent_of_coverage": 6.085
   },
   "tiles": 1
 }
