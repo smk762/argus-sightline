@@ -109,7 +109,7 @@ describe("resolveDocLink", () => {
     expect(resolveDocLink("../../etc/passwd", "README.md")).toBeNull();
     // Climbing out of the repo as a browser would read it (found by properties.test.ts).
     const blob = "https://github.com/smk762/argus-survey/blob/main/";
-    for (const href of ["%2e%2e/x", ".%2E/x", "..\\x", "..?", "docs/../../x", `${blob}../../../../other/repo`, `${blob}docs/%2e%2e/../x`]) {
+    for (const href of ["%2e%2e/x", ".%2E/x", "..\\x", "..?", ".. ", ".. \\", "docs/../../x", `${blob}../../../../other/repo`, `${blob}docs/%2e%2e/../x`]) {
       expect(resolveDocLink(href, "README.md"), href).toBeNull();
     }
     expect(resolveDocLink(`${blob}docs/../README.md#a`, "README.md")?.href).toBe("/docs/survey#a");

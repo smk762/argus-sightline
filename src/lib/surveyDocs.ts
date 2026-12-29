@@ -118,17 +118,21 @@ export const githubAnchor = (heading: string): string =>
 const SURVEY_BLOB = /^https:\/\/github\.com\/smk762\/argus-survey\/blob\/[^/]+\/([^#?]+)(#.*)?$/;
 const SURVEY_RAW_IMG = /^https:\/\/raw\.githubusercontent\.com\/smk762\/argus-survey\/[^/]+\/(docs\/img\/[^#?]+)$/;
 
+// eslint-disable-next-line no-control-regex -- the characters a URL parser trims from the end
+const CTRL_END = /[\0- ]+$/;
+
 /**
  * Join a relative link onto the directory of the file it appears in (survey paths, posix); null when it climbs out of
- * the repo. Read as a browser reads a URL path: tabs and newlines don't count, `\` is `/`, `%2e` is a dot,
- * and a query is no part of the path (kept as written).
+ * the repo. Read as a browser reads a URL path: tabs, newlines and
+ * trailing spaces or control characters don't count, `\` is `/`, `%2e` is a dot, and a query is no part of the path
+ * (kept as written).
  */
 function resolvePath(from: string, rel: string): string | null {
   // A leading `/` is the repo root, as GitHub renders it.
   const parts = rel.startsWith("/") ? [] : from.split("/").slice(0, -1);
   const [path, ...query] = rel.replace(/[\t\n\r]/g, "").split("?");
   for (const seg of path.split(/[/\\]/)) {
-    const dots = seg.replace(/%2e/gi, ".");
+    const dots = seg.replace(/%2e/gi, ".").replace(CTRL_END, "");
     if (dots === "" || dots === ".") continue;
     if (dots === "..") {
       if (parts.length === 0) return null;

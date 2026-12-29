@@ -13,8 +13,10 @@ import { DOC_PAGES, DOCS_ROOT, resolveDocImage, resolveDocLink, SURVEY } from "@
 import { coreProgress, nextStep, STEPS, stepState } from "@/lib/workflow";
 import { byteRange } from "../../scripts/serve-out.mjs";
 
+const RUNS = Number(process.env.FC_RUNS ?? 500);
+vi.setConfig({ testTimeout: Math.max(5000, RUNS) }); // a long hunt gets longer than vitest's 5 s
 fc.configureGlobal({
-  numRuns: Number(process.env.FC_RUNS ?? 500),
+  numRuns: RUNS,
   ...(process.env.CI ? { seed: 107 } : {}),
 });
 
@@ -77,7 +79,7 @@ describe("survey doc links", () => {
   const from = fc.constantFrom(...DOC_PAGES.map((p) => p.file));
   const repo = `https://github.com/${SURVEY.repo}`;
   const href = soup(
-    "..", "/", "../", "./", "%2e%2e/", ".%2E/", ".\t./", "\\", "docs/", "steps.md", "README.md", "img/", "viewer.png", "#", "?", "//", "javascript:", "data:", "mailto:a@b.example",
+    "..", "/", "../", "./", "%2e%2e/", ".%2E/", ".\t./", " ", "\u0001", "\\", "docs/", "steps.md", "README.md", "img/", "viewer.png", "#", "?", "//", "javascript:", "data:", "mailto:a@b.example",
     `${repo}/blob/main/`, "https://x.example/", "https://raw.githubusercontent.com/smk762/argus-survey/dev/docs/img/",
   );
 
