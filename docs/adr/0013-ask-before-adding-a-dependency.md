@@ -25,10 +25,11 @@ Not recorded.
 
 ## Decision
 
-- `package.json`'s `dependencies` are limited to next, react (with react-dom), maplibre-gl, three, copc, laz-perf and
-  marked. Adding another needs the owner's agreement (ff79df0, `CLAUDE.md` "Conventions"; `CLAUDE.md` "Must never happen").
-- `marked` is the one addition so far, agreed for the survey docs page
-  ([ADR-0007](0007-import-surveys-docs-and-render-them-here.md); #7 split comment, #24).
+- `package.json`'s `dependencies` are limited to next, react (with react-dom), maplibre-gl, three, copc, laz-perf,
+  marked and `@dragonhound/argus-cortex`. Adding another needs the owner's agreement (ff79df0, `CLAUDE.md` "Conventions"; `CLAUDE.md` "Must never happen").
+- Two were added since. `marked` was agreed for the survey docs page
+  ([ADR-0007](0007-import-surveys-docs-and-render-them-here.md); #7 split comment, #24). `@dragonhound/argus-cortex`,
+  the suite's shared TypeScript, was agreed on 2026-12-30 to read the step event stream (smk762/argus-ci#245).
 - `src/lib/rules.test.ts` fails on a dependency outside the list. It checks `dependencies` only, not
   `devDependencies` (#39; `src/lib/rules.test.ts`, "dependencies").
 
@@ -48,3 +49,4 @@ Not recorded.
 - smk762/argus-sightline#7 split comment (the docs page needs a rendering dependency and the owner's sign-off), #24
   (`marked` agreed).
 - smk762/argus-sightline#39 (the dependency check in `rules.test.ts`).
+- smk762/argus-ci#245 and argus-cortex ADR-0021 (the suite's web UIs share TypeScript through one npm package).

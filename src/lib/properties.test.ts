@@ -8,7 +8,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { JobSidecar } from "@/lib/generated/survey";
 import { reingestSeed } from "@/lib/reingest";
 import { sanitizeAttribution } from "@/lib/runtimeConfig";
-import { splitSse, type SseMessage } from "@/lib/sse";
 import { DOC_PAGES, DOCS_ROOT, resolveDocImage, resolveDocLink, SURVEY } from "@/lib/surveyDocs";
 import { coreProgress, nextStep, STEPS, stepState } from "@/lib/workflow";
 import { byteRange } from "../../scripts/serve-out.mjs";
@@ -23,26 +22,6 @@ fc.configureGlobal({
 /** Strings built from the pieces a parser cares about, mixed with arbitrary text. */
 const soup = (...pieces: string[]) =>
   fc.array(fc.oneof({ weight: 4, arbitrary: fc.constantFrom(...pieces) }, { weight: 1, arbitrary: fc.string({ maxLength: 6 }) }), { maxLength: 14 }).map((p) => p.join(""));
-
-describe("splitSse", () => {
-  const stream = soup("\n", "\r", "\r\n", "\n\n", "\r\n\r\n", "event: step", "data: {\"a\":1}", "data:", "data: x", ": note", "id: 1");
-
-  it("gives the same messages however the stream is cut into chunks", async () => {
-    await fc.assert(
-      fc.property(stream, fc.array(fc.nat({ max: 80 }), { maxLength: 8 }), (text, cuts) => {
-        const at = [0, ...cuts.map((c) => Math.min(c, text.length)).sort((a, b) => a - b), text.length];
-        const messages: SseMessage[] = [];
-        let buffer = "";
-        for (let i = 1; i < at.length; i++) {
-          const out = splitSse(buffer + text.slice(at[i - 1], at[i]));
-          messages.push(...out.messages);
-          buffer = out.rest;
-        }
-        expect({ messages, rest: buffer }).toEqual(splitSse(text));
-      }),
-    );
-  });
-});
 
 describe("sanitizeAttribution", () => {
   beforeEach(() => void vi.spyOn(console, "warn").mockImplementation(() => {}));
