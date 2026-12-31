@@ -10,13 +10,15 @@
 // The opsec gate (@dragonhound/argus-cortex/opsec, the suite's one set of rules) refuses the
 // import if a file carries a private address, a home or host path, an email, a user@host target
 // or a term in OPSEC_DENYLIST: the docs are served from this UI, so nothing personal may ride along.
-// src/lib/opsec.test.ts holds the committed docs to the same rules in CI.
+// An image is refused if it carries any metadata (scripts/image-opsec.mjs): strip it in argus-survey, where the
+// file's hash comes from. src/lib/opsec.test.ts holds the committed docs to the same rules in CI.
 
 import { createHash } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { denylistFromEnv, opsecFindings } from "@dragonhound/argus-cortex/opsec";
+import { imageFindings } from "./image-opsec.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const pinsPath = join(root, "schema", "pins.json");
@@ -69,11 +71,11 @@ async function main() {
   }
   for (const [path, buf] of await fetchAll([...images].sort())) files.set(path, buf);
 
-  const problems = [...files]
-    .filter(([p]) => p.endsWith(".md"))
-    .flatMap(([p, buf]) =>
-      opsecFindings(buf.toString("utf8"), denylist).map(({ rule, match, line }) => `${p}:${line}: ${rule}: ${match}`),
-    );
+  const problems = [...files].flatMap(([p, buf]) =>
+    p.endsWith(".md")
+      ? opsecFindings(buf.toString("utf8"), denylist).map(({ rule, match, line }) => `${p}:${line}: ${rule}: ${match}`)
+      : imageFindings(buf).map((found) => `${p}: image metadata: ${found} (strip it, e.g. exiftool -all= <file>)`),
+  );
   if (problems.length > 0) {
     for (const problem of problems) console.error(problem);
     throw new Error("opsec gate: fix these in argus-survey before importing its docs");

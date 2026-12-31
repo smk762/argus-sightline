@@ -24,6 +24,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The workflow suite-rules check matches the pinned argus-ci caller with a literal regular expression.
 - A link in the imported survey docs that climbs out of the repo with `%2e%2e`, a backslash, a query, a trailing space, or a full GitHub URL holding `..` is dropped, as a plain `../` already was. None of the imported docs has one.
 - After a re-run of only some surfaces at another resolution, the Surfaces panel and its "Made with" give each surface's own grid. argus-survey now keeps the records of the surfaces that run left alone, and they would have shown the last run's grid.
+- `make docs-pull` refuses an image that carries metadata (EXIF, XMP, IPTC, comments, text or a colour profile), and CI checks the committed ones. Only the Markdown was checked before. None of the imported docs has an image today.
 
 ## [0.3.0] - 2026-12-27
 
