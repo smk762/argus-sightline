@@ -99,6 +99,7 @@ const CARRIES: [string, string, Buffer, string][] = [
   ["EXIF in a JPEG", "jpg", jpeg(segment(0xe1, text("Exif\0\0MM\0*GPS"))), "JPEG APP1 segment"],
   ["IPTC in a JPEG", "jpg", jpeg(segment(0xed, text("Photoshop 3.0\0"))), "JPEG APP13 segment"],
   ["a JPEG comment", "jpg", jpeg(segment(0xfe, text(HOME))), "JPEG comment"],
+  ["a reserved JPG segment in a JPEG", "jpg", jpeg(segment(0xc8, text(HOME))), "JPEG marker 0xc8"],
   ["XMP in a WebP", "webp", webp(riff("XMP ", text("<x:xmpmeta/>"))), 'WebP chunk "XMP "'],
   ["a chunk inside a WebP frame", "webp", webp(riff("ANMF", Buffer.concat([Buffer.alloc(16), riff("EXIF", text("GPS!"))]))), 'WebP chunk "EXIF"'],
   ["a GIF comment", "gif", gif(block(0xfe, text(HOME))), "GIF comment"],
