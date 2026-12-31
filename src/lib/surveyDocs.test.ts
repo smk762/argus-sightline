@@ -95,6 +95,21 @@ describe("resolveDocLink", () => {
     expect(resolveDocLink("steps.md#a#b", "docs/methods.md")).toEqual({ href: "/docs/survey/steps#a#b", external: false });
   });
 
+  // Audit packs pack-argus-sightline-d1751b7a94 and pack-argus-sightline-7260d21ebb: queries stayed on the file path.
+  it("strips query strings when matching imported docs and preserves them on GitHub links", () => {
+    expect(resolveDocLink("steps.md?plain=1", "docs/methods.md")).toEqual({ href: "/docs/survey/steps", external: false });
+    expect(resolveDocLink("steps.md?plain=1#volume", "docs/methods.md")).toEqual({ href: "/docs/survey/steps#volume", external: false });
+    expect(resolveDocLink("steps.md?a=1?b=2#volume", "docs/methods.md")).toEqual({ href: "/docs/survey/steps#volume", external: false });
+    expect(resolveDocLink("../env/geo.yml?plain=1#L3", "docs/runbook.md")).toEqual({
+      href: `https://github.com/smk762/argus-survey/blob/${SURVEY.commit}/env/geo.yml?plain=1#L3`,
+      external: true,
+    });
+    expect(resolveDocLink("../env/geo.yml?a=1?b=2#L3", "docs/runbook.md")).toEqual({
+      href: `https://github.com/smk762/argus-survey/blob/${SURVEY.commit}/env/geo.yml?a=1?b=2#L3`,
+      external: true,
+    });
+  });
+
   it("sends the rest off-site in a new tab, at the pinned commit for survey's other files", () => {
     expect(resolveDocLink("https://www.ahn.nl/", "docs/data-sources.md")).toEqual({ href: "https://www.ahn.nl/", external: true });
     expect(resolveDocLink("../env/geo.yml", "docs/runbook.md")).toEqual({
@@ -134,6 +149,8 @@ describe("resolveDocImage", () => {
       const { resolveDocImage: image } = await import("@/lib/surveyDocs");
       expect(image("https://raw.githubusercontent.com/smk762/argus-survey/main/docs/img/map.png", "README.md")).toBe("/docs/survey/img/map.png");
       expect(image("img/map.png", "docs/methods.md")).toBe("/docs/survey/img/map.png");
+      expect(image("img/map.png?v=1", "docs/methods.md")).toBe("/docs/survey/img/map.png");
+      expect(image("img/map.png?v=1?2", "docs/methods.md")).toBe("/docs/survey/img/map.png");
       expect(image("https://example.com/x.png", "README.md")).toBeNull();
       expect(image("img/missing.png", "docs/methods.md")).toBeNull();
       const { renderSurveyDoc: render } = await import("@/lib/surveyMarkdown");
