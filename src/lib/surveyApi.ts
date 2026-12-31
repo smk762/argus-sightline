@@ -13,6 +13,8 @@
  * constant, so the live build carries none of it.
  */
 
+import { readSse } from "@dragonhound/argus-cortex/sse";
+
 import type {
   CommandEvent,
   DoctorReport,
@@ -27,7 +29,6 @@ import type {
   WarningEvent,
 } from "@/lib/generated/survey";
 import { staticDemo } from "@/lib/demo";
-import { readSse } from "@/lib/sse";
 import { surveyUrl } from "@/lib/runtimeConfig";
 import * as tape from "@/lib/staticApi";
 import { StepFailed } from "@/lib/stepFailed";
@@ -203,14 +204,15 @@ export async function runStep(
   }
   if (resp.status === 403 || resp.status === 409) throw new Refused(await detail(resp));
   if (!resp.ok) throw new ApiError(await detail(resp), resp.status);
+  if (!resp.body) throw new ApiError("argus-survey's response had no body", 0);
   let done: DoneEvent | null = null;
   try {
-    for await (const message of readSse(resp)) {
-      const e = message as SurveyEvent;
+    await readSse(resp.body, (frame) => {
+      const e = frame as SurveyEvent;
       onEvent(e);
       if (e.event === "done") done = e.data;
       if (e.event === "error") throw new StepFailed(e.data);
-    }
+    });
   } catch (err) {
     if (err instanceof StepFailed) throw err;
     // The step already reported its result: a reset or cancel while the body closes doesn't undo it.

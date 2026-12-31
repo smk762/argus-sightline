@@ -97,6 +97,39 @@ describe("runStep", () => {
     dropsAfter(START, 'event: done\ndata: {"job":"job-1","step":"qa","products":[]}\n\n');
     await expect(runStep("job-1", "qa", {}, () => {})).resolves.toMatchObject({ step: "qa", products: [] });
   });
+
+  /** A step whose whole stream is `body`. */
+  const answers = (body: BodyInit | null) =>
+    stubFetch(async (url) => (url.endsWith("/health") ? new Response(JSON.stringify({ read_only: false })) : new Response(body)));
+
+  it("takes a whole last event with no blank line after it", async () => {
+    answers(`${START}event: done\ndata: {"job":"job-1","step":"qa","products":[]}`);
+    await expect(runStep("job-1", "qa", {}, () => {})).resolves.toMatchObject({ step: "qa", products: [] });
+  });
+
+  // Audit pack-argus-sightline-054e3fe95e: a `done` cut off mid-JSON was delivered as a string.
+  it("says the stream ended without a result when done was cut off, and when there is no body", async () => {
+    answers(`${START}event: done\ndata: {"job":"job-1","prod`);
+    const seen: string[] = [];
+    await expect(runStep("job-1", "qa", {}, (e) => seen.push(e.event))).rejects.toThrow("ended without a result");
+    expect(seen).toEqual(["start"]);
+    answers(null);
+    await expect(runStep("job-1", "qa", {}, () => {})).rejects.toThrow("had no body");
+  });
+
+  it("closes the stream when the step fails", async () => {
+    let cancelled = false;
+    answers(
+      new ReadableStream<Uint8Array>({
+        start: (controller) => controller.enqueue(new TextEncoder().encode('event: error\ndata: {"message":"no CRS"}\n\n')),
+        cancel: () => {
+          cancelled = true;
+        },
+      }),
+    );
+    await expect(runStep("job-1", "qa", {}, () => {})).rejects.toMatchObject({ name: "StepFailed" });
+    expect(cancelled).toBe(true);
+  });
 });
 
 // Each case gets a fresh module, so an earlier test's `/health` answer can't stand in for this server's.

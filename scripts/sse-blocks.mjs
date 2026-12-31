@@ -1,4 +1,4 @@
-// The blocks of an SSE body, for the recorders (the app's own parser is src/lib/sse.ts).
+// The blocks of an SSE body, for the recorders (the app reads its streams with @dragonhound/argus-cortex/sse).
 
 /**
  * Each event block of `body` as its lines joined by `\n`. A `\r` that ends a chunk is held until the next one: it

@@ -22,7 +22,7 @@ describe("dependencies", () => {
   it("are only the ones INVARIANTS.md lists; a new one needs the owner's yes first", () => {
     const pkg = JSON.parse(read("package.json"));
     expect(Object.keys(pkg.dependencies).sort()).toEqual(
-      ["copc", "laz-perf", "maplibre-gl", "marked", "next", "react", "react-dom", "three"].sort(),
+      ["@dragonhound/argus-cortex", "copc", "laz-perf", "maplibre-gl", "marked", "next", "react", "react-dom", "three"].sort(),
     );
   });
 });
