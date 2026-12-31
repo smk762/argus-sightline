@@ -118,7 +118,7 @@ function declaredSources(yaml: string): string[] {
   const lines = settings(yaml).split("\n");
   const sources: string[] = [];
   lines.forEach((line, i) => {
-    const m = /^(secrets|configs|volumes)\s*:\s*(.*)$/.exec(line);
+    const m = /^["']?(secrets|configs|volumes)["']?\s*:\s*(.*)$/.exec(line);
     if (!m) return;
     const rest = lines.slice(i + 1);
     const end = rest.findIndex((l) => l.trim() !== "" && indent(l) === 0);
@@ -303,6 +303,11 @@ describe("compose files", () => {
       svc('    "volumes_from": [other]\n'),
       svc('    "group_add": [argus]\n'),
       svc("    extends : {file: ../x.yaml, service: base}\n"),
+      // Audit pack-argus-sightline-7a0469c6f7: quoted top-level secrets/configs/volumes keys bypassed declaredSources.
+      svc("    secrets: [suite]\n") + '"secrets":\n  suite:\n    file: ../argus/suite.env\n',
+      svc("    configs: [suite]\n") + "'configs':\n  suite:\n    file: ../argus/suite.env\n",
+      svc("    volumes:\n      - jobs:/data/jobs\n") +
+        "'volumes':\n  jobs:\n    driver_opts:\n      type: none\n      o: bind\n      device: /srv/argus\n",
     ];
     for (const yaml of bad) expect(grants(yaml), yaml).not.toEqual([]);
     const ok = [
