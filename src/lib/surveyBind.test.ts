@@ -39,7 +39,7 @@ describe("the survey API's bind", () => {
 // from exposing step execution.
 describe("make up's survey guard (scripts/survey-guard.mjs)", () => {
   const stack = (host_ip: string | undefined, allow?: string) => {
-    const environment: Record<string, string> = allow === undefined ? {} : { SURVEY_ALLOW_PROCESS: allow };
+    const environment: Record<string, string> = allow === undefined ? {} : { ARGUS_SURVEY_ALLOW_PROCESS: allow };
     return { services: { survey: { ports: [{ host_ip, published: "8107" }], environment } } };
   };
 
@@ -79,7 +79,11 @@ describe("make up's survey guard (scripts/survey-guard.mjs)", () => {
     expect(openSteps(loopback)).toBeNull();
     const host = { services: { survey: { network_mode: "host", environment: {} } } };
     expect(openSteps(host)).toMatch(/network_mode: host[\s\S]*no authentication/);
-    expect(openSteps({ services: { survey: { network_mode: "host", environment: { SURVEY_ALLOW_PROCESS: "0" } } } })).toBeNull();
+    expect(openSteps({ services: { survey: { network_mode: "host", environment: { ARGUS_SURVEY_ALLOW_PROCESS: "0" } } } })).toBeNull();
+    // Audit pack-argus-sightline-6745ab0a9f: legacy SURVEY_ALLOW_PROCESS=0 alone must not disable the exposure guard.
+    expect(openSteps({ services: { survey: { network_mode: "host", environment: { SURVEY_ALLOW_PROCESS: "0" } } } })).toMatch(
+      /network_mode: host[\s\S]*no authentication/,
+    );
   });
 
   // Audit pack-argus-sightline-56f90d7282: survey can share another service's or container's network namespace.
@@ -182,6 +186,8 @@ describe("make up's survey guard (scripts/survey-guard.mjs)", () => {
       openSteps({ services: { survey: { ports: [{ host_ip: "0.0.0.0", published: "8107" }], environment } } });
     expect(wide({ ARGUS_SURVEY_ALLOW_PROCESS: "0" })).toBeNull();
     expect(wide({ ARGUS_SURVEY_ALLOW_PROCESS: "0", SURVEY_ALLOW_PROCESS: "0" })).toBeNull();
+    // Audit pack-argus-sightline-6745ab0a9f: legacy name alone must fail closed.
+    expect(wide({ SURVEY_ALLOW_PROCESS: "0" })).toMatch(/no authentication/);
     expect(wide({ ARGUS_SURVEY_ALLOW_PROCESS: "1" })).toMatch(/no authentication/);
     expect(wide({ ARGUS_SURVEY_ALLOW_PROCESS: "0", SURVEY_ALLOW_PROCESS: "1" })).toMatch(/no authentication/);
     expect(wide({ ARGUS_SURVEY_ALLOW_PROCESS: "1", SURVEY_ALLOW_PROCESS: "0" })).toMatch(/no authentication/);
