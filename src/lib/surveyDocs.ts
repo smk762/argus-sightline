@@ -124,13 +124,15 @@ const CTRL_END = /[\0- ]+$/;
 /**
  * Join a relative link onto the directory of the file it appears in (survey paths, posix); null when it climbs out of
  * the repo. Read as a browser reads a URL path: tabs, newlines and
- * trailing spaces or control characters don't count, `\` is `/`, `%2e` is a dot, and a query is no part of the path
- * (kept as written).
+ * trailing spaces or control characters don't count, `\` is `/`, `%2e` is a dot, and any query string is dropped
+ * before normalizing the path.
  */
 function resolvePath(from: string, rel: string): string | null {
+  const cleaned = rel.replace(/[\t\n\r]/g, "");
   // A leading `/` is the repo root, as GitHub renders it.
-  const parts = rel.startsWith("/") ? [] : from.split("/").slice(0, -1);
-  const [path, ...query] = rel.replace(/[\t\n\r]/g, "").split("?");
+  const parts = cleaned.startsWith("/") ? [] : from.split("/").slice(0, -1);
+  const q = cleaned.indexOf("?");
+  const path = q < 0 ? cleaned : cleaned.slice(0, q);
   for (const seg of path.split(/[/\\]/)) {
     const dots = seg.replace(/%2e/gi, ".").replace(CTRL_END, "");
     if (dots === "" || dots === ".") continue;
@@ -139,7 +141,7 @@ function resolvePath(from: string, rel: string): string | null {
       parts.pop();
     } else parts.push(seg);
   }
-  return [parts.join("/"), ...query].join("?");
+  return parts.join("/");
 }
 
 export interface ResolvedLink {
@@ -156,9 +158,11 @@ export interface ResolvedLink {
  */
 export function resolveDocLink(href: string, from: string, sync: SyncRecord = SURVEY): ResolvedLink | null {
   if (href.startsWith("#")) return { href, external: false };
-  const local = (file: string, anchor: string): ResolvedLink => {
+  const local = (file: string, anchor: string, query = ""): ResolvedLink => {
     const url = fileUrl(file, anchor, sync);
-    return { href: url, external: !url.startsWith(DOCS_ROOT) };
+    if (url.startsWith(DOCS_ROOT)) return { href: url, external: false };
+    const hash = anchor ? `#${anchor}` : "";
+    return { href: `${fileUrl(file, "", sync)}${query}${hash}`, external: true };
   };
   // survey's own GitHub URLs, on whatever branch they name, go to the pinned commit.
   const blob = SURVEY_BLOB.exec(href);
@@ -169,9 +173,11 @@ export function resolveDocLink(href: string, from: string, sync: SyncRecord = SU
   if (/^(?:https?:|mailto:)/i.test(href)) return { href, external: true };
   if (/^[a-z][a-z\d+.-]*:/i.test(href) || href.startsWith("//")) return null;
   const cut = href.indexOf("#");
-  const file = resolvePath(from, cut < 0 ? href : href.slice(0, cut));
+  const beforeHash = (cut < 0 ? href : href.slice(0, cut)).replace(/[\t\n\r]/g, "");
+  const q = beforeHash.indexOf("?");
+  const file = resolvePath(from, q < 0 ? beforeHash : beforeHash.slice(0, q));
   if (file === null) return null;
-  return local(file, cut < 0 ? "" : href.slice(cut + 1));
+  return local(file, cut < 0 ? "" : href.slice(cut + 1), q < 0 ? "" : beforeHash.slice(q));
 }
 
 /** An image an imported doc shows, served from this origin, or null when it was not imported. */

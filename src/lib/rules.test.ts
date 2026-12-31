@@ -97,16 +97,18 @@ function fnAt(text: string): { param: string; body: string } | null {
  * `null`, which fails the rule rather than skipping it. Every pattern is a literal: nothing from `src` becomes a regex.
  */
 function keyHandlers(src: string): ({ param: string; body: string } | null)[] {
+  const declarations = [...src.matchAll(DECLARATION)];
   return [...src.matchAll(KEY_LISTENER)].map((reg) => {
     const rest = src.slice(reg.index + reg[0].length);
     const name = HANDLER_NAME.exec(rest)?.[1];
     if (!name) return fnAt(rest);
-    for (const d of src.matchAll(DECLARATION)) {
-      if ((d[1] ?? d[2]) !== name) continue;
-      const handler = fnAt(src.slice(d[1] ? d.index + d[0].length : d.index));
-      if (handler) return handler;
-    }
-    return null;
+    const matches = declarations.filter((d) => (d[1] ?? d[2]) === name);
+    // Nearest matching declaration before the registration, or a later hoisted `function` declaration.
+    const chosen =
+      matches.filter((d) => d.index < reg.index).at(-1) ??
+      matches.find((d) => d.index > reg.index && Boolean(d[2]));
+    if (!chosen) return null;
+    return fnAt(src.slice(chosen[1] ? chosen.index + chosen[0].length : chosen.index));
   });
 }
 
@@ -149,6 +151,8 @@ describe("map shortcuts", () => {
       `globalThis.addEventListener("keydown", (e) => { go(); });`,
       `self.addEventListener("keyup", (e) => { go(); });`,
       `addEventListener("keydown", (e) => { go(); });`,
+      // Audit pack-argus-sightline-95bed20286: a reused handler name resolved to the first declaration in the file.
+      `const onKey = (e) => { if (isEditable(e.target)) return; go(); };\nwindow.addEventListener("keydown", onKey);\nconst onKey = (e) => { go(); };\nwindow.addEventListener("keydown", onKey);`,
     ];
     // A listener on an element is not page-wide.
     expect(keyHandlers(`canvas.addEventListener("keydown", (e) => { go(); });`)).toEqual([]);
