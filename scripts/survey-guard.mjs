@@ -10,16 +10,19 @@ import { fileURLToPath } from "node:url";
 /** Host addresses that only this machine can reach. */
 const LOOPBACK = /^(127(\.\d{1,3}){3}|::1|\[::1\]|localhost)$/;
 
-/** The setting's name and the one it had up to argus-survey v0.4.0; which of them counts depends on the image. */
-const ALLOW_PROCESS = ["ARGUS_SURVEY_ALLOW_PROCESS", "SURVEY_ALLOW_PROCESS"];
-
 /**
- * Whether the survey container's `environment` turns steps off: at least one name is set, and every one set is "0".
+ * Whether the survey container's `environment` turns steps off: the current setting `ARGUS_SURVEY_ALLOW_PROCESS`
+ * must be "0" (unset fails closed, even if the legacy `SURVEY_ALLOW_PROCESS` is "0"), and if the legacy
+ * `SURVEY_ALLOW_PROCESS` is also present it must be "0" too.
  * @param {Record<string, string | null> | undefined} environment
  */
 function stepsOff(environment) {
-  const values = ALLOW_PROCESS.map((name) => environment?.[name]).filter((v) => v !== undefined);
-  return values.length > 0 && values.every((v) => String(v) === "0");
+  if (!environment || !Object.hasOwn(environment, "ARGUS_SURVEY_ALLOW_PROCESS")) return false;
+  if (String(environment.ARGUS_SURVEY_ALLOW_PROCESS) !== "0") return false;
+  if (Object.hasOwn(environment, "SURVEY_ALLOW_PROCESS") && environment.SURVEY_ALLOW_PROCESS !== undefined) {
+    return String(environment.SURVEY_ALLOW_PROCESS) === "0";
+  }
+  return true;
 }
 
 /**
