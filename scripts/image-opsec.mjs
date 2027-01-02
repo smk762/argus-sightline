@@ -63,7 +63,20 @@ function jpeg(buf) {
       const jfif = marker === 0xe0 && body.length === 14 && body.toString("latin1", 0, 5) === "JFIF\0";
       const adobe = marker === 0xee && body.length === 12 && body.toString("latin1", 0, 5) === "Adobe";
       if (!jfif && !adobe) found.push(`JPEG APP${marker - 0xe0} segment`);
-    } else if (marker < 0xc0 || marker > 0xdf) found.push(`JPEG marker 0x${marker.toString(16)}`);
+    } else if (
+      !(
+        (marker >= 0xc0 && marker <= 0xc3) ||
+        (marker >= 0xc5 && marker <= 0xc7) ||
+        (marker >= 0xc9 && marker <= 0xcb) ||
+        (marker >= 0xcd && marker <= 0xcf) ||
+        marker === 0xc4 ||
+        marker === 0xdb ||
+        marker === 0xdd ||
+        marker === 0xda
+      )
+    ) {
+      found.push(`JPEG marker 0x${marker.toString(16)}`);
+    }
     at += 2 + size;
     if (marker === 0xda) {
       // Entropy-coded data runs to the next marker; 0xff00 is a stuffed byte and 0xffd0-0xffd7 are restarts.
