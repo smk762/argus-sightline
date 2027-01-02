@@ -33,7 +33,9 @@ function strayLines(yaml: string): string[] {
     }
     if (text === "" || text.startsWith("#") || text === "---") return;
     if (!KEY.test(text) && !/^-(\s|$)/.test(text)) stray.push(`${i + 1}: ${text}`);
-    if (BLOCK_SCALAR.test(text.replace(/\s+#.*$/, ""))) block = indent(line);
+    if (BLOCK_SCALAR.test(text.replace(/\s+#.*$/, ""))) {
+      block = indent(line) + (/^(?:-\s+)+(?=[^\s|>])/.exec(line.trimStart())?.[0].length ?? 0);
+    }
   });
   return stray;
 }
@@ -140,6 +142,19 @@ describe("usesRefs", () => {
 describe("strayLines", () => {
   it("finds a key that lost its colon", () => {
     expect(strayLines("jobs:\n  a:\n    steps\n      - run: x\n")).toEqual(["3: steps"]);
+  });
+
+  it("catches sibling keys following a block scalar on a sequence item", () => {
+    const yaml = [
+      "jobs:",
+      "  a:",
+      "    steps:",
+      "      - run: |",
+      "          echo one",
+      "        env",
+      "          A: b",
+    ].join("\n");
+    expect(strayLines(yaml)).toEqual(["6: env"]);
   });
 
   it("passes entries, items, comments, flow values and block scalars", () => {
